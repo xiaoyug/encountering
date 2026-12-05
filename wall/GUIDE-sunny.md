@@ -101,3 +101,66 @@ cd wall && npx wrangler deploy
 - 分享菜单里 App 的顺序由系统决定。
 - 免费 Supabase 大约闲置 7 天会暂停。暂停后再在 Dashboard 里 Resume。
 - Pages 预览读的是 `schedule-sample.json`，不是线上 `/events/now`。
+
+## 抽奖 · Raffle
+
+额外的随机抽奖，不改现有优质投稿奖励流程。奖品是 muShenzhen 马克杯，开奖日为 2026 年 12 月 7、10、13、16 日（Asia/Shanghai）。
+
+准备上线抽奖时，在 SQL Editor 执行 `sql/mushenzhen-2026-raffle.sql`。邮箱只存在 `raffle_entries`，匿名密钥不能读这张表。公开墙不要查询邮箱。得主表 `raffle_winners` 只保存姓名、轮次和 `published_at`，匿名只能读取已公布的行。
+
+在该脚本执行之前，上传页的 `raffleWrite` 必须保持 `false`。这样正式域名不会向库写入新表或新列，现有照片上传不受影响。公开署名仍只写入已有的 `nickname`（社交账号或姓名，不含邮箱）。
+
+开奖需要人工确认后再公布，不要做成自动上墙。抽奖同意文案还没有法务定稿。
+
+### 得主邮件（Resend）· Winner email
+
+得主确认后，工作人员在 `/raffle/` 点「发送得主邮件」，由 Worker 的 `POST /raffle/notify` 经 Resend 发出中英双语邮件。发件地址在 mushenzhen.xyz 下，不是 Helina 的个人邮箱。邮件文案见交付里的 `WINNER_EMAIL_COPY.md`。公布到墙上和发邮件是两个独立动作。
+
+上线前按顺序做：
+
+1. **Resend 加域名并验证 DNS。** 在 Resend 添加 `mushenzhen.xyz`（或它的子域），把它给出的 SPF、DKIM（以及 Resend 要求的其他记录）加到域名 DNS，等状态变成 Verified。DMARC 建议一起配。
+2. **确认发件地址。** 代码里的默认值 `muShenzhen <raffle@mushenzhen.xyz>` 只是占位。用别的地址就设变量 `RAFFLE_FROM`（在 `wrangler.toml` 的 `[vars]` 或 Dashboard 里设，不是密钥）。地址必须在已验证的域名下。
+3. **设密钥。** 在 `wall/` 目录下依次执行，值不要写进代码、聊天或 git：
+   ```bash
+   npx wrangler secret put RESEND_API_KEY
+   npx wrangler secret put RAFFLE_ADMIN_TOKEN
+   npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY
+   ```
+   `RAFFLE_ADMIN_TOKEN` 是工作人员口令（自己生成一串长随机字符），只发给要发邮件的人。`SUPABASE_SERVICE_ROLE_KEY` 在 Supabase Dashboard → Project Settings → API，只能放在 Worker，绝不能出现在页面或 `config.js`。
+4. **执行 SQL。** `sql/mushenzhen-2026-raffle.sql` 末尾新增 `raffle_winners.notified_at` 和 `notify_message_id` 两列（可重复执行）。
+5. **部署。** `cd wall && npx wrangler deploy`。
+6. **确认收件文案日期。** 领取截止日现在是占位 `2026-12-18`，在 `wall/raffle-email.mjs` 的 `COLLECT_BY` 里改，由 Helina 定。
+
+接口行为：
+
+- 必须带 `Authorization: Bearer <RAFFLE_ADMIN_TOKEN>`。没设口令时接口直接返回 503，不会放行。
+- 浏览器只传 `entryId` 和 `roundDate`。姓名和邮箱由 Worker 用 service-role 密钥在服务端读 `raffle_winners` 和 `raffle_entries`，只有 `raffle_winners` 里已有这位得主才会发。邮箱不会出现在公开墙的任何请求里。
+- 幂等：先把 `notified_at` 从空改成当前时间（只会有一个请求成功），再调用 Resend，并带 `Idempotency-Key`。已有 `notified_at` 就返回 `already_sent`，不再发。Resend 报错时会清掉 `notified_at`，可以重试。
+- 没有 `RESEND_API_KEY` 时返回 dry run：只给出完整邮件预览，不发、不记录。请求里带 `"dryRun": true` 也一样。后台就是先用 dry run 显示收件人和预览。
+- 本地预览（`node wall/server.js`）永远是 dry run，用假数据，口令默认 `local-preview-token`，只在本机。
+
+得主现在由后台确认时写进 `raffle_winners`（见下一节），所以邮件接口找得到已确认的得主。上线后先用自己的邮箱做一条测试报名，抽中、确认、发一封，确认收到、再点一次不会重发。
+
+### 抽奖后台和墙上得主 · Admin and wall winners
+
+后台 `/raffle/` 读真实报名，抽签仍在浏览器里按原来的规则（同一邮箱每轮一条、已中奖的不再参加）。确认得主时写进 `raffle_winners`，公布时写 `published_at`。墙每 20 秒读一次已公布的得主，用同一个白框灯箱弹出照片和姓名，停 15 秒。
+
+三个接口都在 Worker 里，用同一个 `RAFFLE_ADMIN_TOKEN`：
+
+- `GET /raffle/admin/state?round=YYYY-MM-DD`：这一轮的报名和全部得主（含邮箱，只给持口令的人）。
+- `POST /raffle/admin/confirm`：服务器按同样的规则再检查一遍，通过了才插入得主。每个活动每一轮只能有一位。
+- `POST /raffle/admin/publish` 和 `POST /raffle/admin/retract`：公布，或撤销（已经发过邮件的得主不能撤销）。
+
+所以除了上面「得主邮件」里的步骤，还要：
+
+1. SQL 已包含：`raffle_winners.photo_url`、匿名只读 `id, name, photo_url, round_date, published_at`、service-role 对得主表的读写权限。仍是同一份 `sql/mushenzhen-2026-raffle.sql`，可重复执行。
+2. 密钥同上：`SUPABASE_SERVICE_ROLE_KEY`、`RAFFLE_ADMIN_TOKEN`（以及发信用的 `RESEND_API_KEY`）。没配时后台会显示「数据库还没设置好」，不会报错或写库。
+3. 部署后打开 `https://mufriends.mushenzhen.xyz/raffle/`，输入口令，应该能看到当前这一轮的真实报名。
+4. 把 `wall/config.js` 里的 `raffleWinnersRead` 改成 `true` 再部署。默认是 `false`：在这之前线上墙完全不会请求得主表。即使改成 `true`，表不存在时墙也只是静默什么都不显示。
+5. 测一遍：上传页用自己的邮箱报名一条（需要 `raffleWrite: true`）→ 后台抽签、确认 → 墙上约 20 秒内弹出得主 → 刷新墙不会再弹同一位（记在这台浏览器的 `localStorage`，键 `mushenzhen-2026-raffle-shown`，清掉就能重看）。
+6. 墙上只读 `id, name, photo_url, round_date, published_at`，匿名密钥读不到邮箱、entry_id 或邮件状态。后台的邮箱只经过 Worker 的口令接口。
+
+墙一次只弹一位：如果一块屏幕是刚打开的、有好几位已公布但没弹过的得主，只弹最新那位，其余记为已看过。
+
+本机预览：`node wall/server.js` 自带一个内存里的假数据库，后台和得主弹窗都能完整演示（口令 `local-preview-token`，墙地址加 `&raffleSim=1`）。重启就清空。
+

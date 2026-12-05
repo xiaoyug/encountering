@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>muShenzhen 2026 · 抽奖管理</title>
+<meta name="theme-color" content="#FAFAED">
+<style>
+  @font-face {
+    font-family: "IBM Plex Sans SC";
+    src: url("../assets/fonts/IBMPlexSansSC-Regular.woff2") format("woff2");
+    font-weight: 400; font-style: normal; font-display: swap;
+  }
+  @font-face {
+    font-family: "IBM Plex Sans SC";
+    src: url("../assets/fonts/IBMPlexSansSC-Medium.woff2") format("woff2");
+    font-weight: 500; font-style: normal; font-display: swap;
+  }
+  @font-face {
+    font-family: "IBM Plex Sans SC";
+    src: url("../assets/fonts/IBMPlexSansSC-SemiBold.woff2") format("woff2");
+    font-weight: 600; font-style: normal; font-display: swap;
+  }
+  @font-face {
+    font-family: "Chakra Petch";
+    src: url("../assets/fonts/ChakraPetch-SemiBold.ttf") format("truetype");
+    font-weight: 600; font-style: normal; font-display: swap;
+  }
+  :root {
+    --field: #FAFAED;
+    --paper: #FFFFFF;
+    --ink: #212121;
+    --black: #000000;
+    --accent: #DFFF2F;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--field); color: var(--ink); }
+  body {
+    font-family: "IBM Plex Sans SC", "PingFang SC", sans-serif;
+    font-weight: 400;
+    line-height: 1.5;
+    max-width: 880px;
+    margin: 0 auto;
+    padding-bottom: 48px;
+  }
+  #preview-banner[hidden] { display: none; }
+  #preview-banner {
+    margin: 0;
+    padding: 10px 18px;
+    background: #DFFF2F;
+    color: #111;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .poster { background: transparent; padding: 28px 28px 10px; text-align: center; }
+  .logo-block { display: inline-block; background: var(--black); padding: 24px; }
+  .logo { display: block; width: min(240px, 100%); min-width: 200px; height: auto; margin: 0 auto; }
+  .hash, .yearline {
+    margin: 26px 0 0;
+    color: var(--ink);
+    font-family: "Chakra Petch", sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+  }
+  .yearline { margin-top: 4px; letter-spacing: 0.08em; }
+  h1 { margin: 18px 18px 0; font-size: 22px; font-weight: 600; }
+  .lead { margin: 8px 18px 0; font-size: 15px; }
+  main { padding: 8px 18px 0; }
+  .card {
+    margin-top: 18px;
+    padding: 16px;
+    border: 1px solid var(--ink);
+    border-radius: 0;
+    background: var(--paper);
+  }
+  .card h2 { margin: 0 0 8px; font-size: 16px; font-weight: 600; }
+  .hint { margin: 0; font-size: 13px; line-height: 1.45; }
+  .rounds { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .round {
+    padding: 10px 14px;
+    border: 1px solid var(--black);
+    border-radius: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .round[aria-pressed="true"] { background: var(--accent); }
+  .round:focus-visible, .btn:focus-visible { outline: 3px solid var(--black); outline-offset: 2px; }
+  .meta { margin-top: 12px; font-size: 13px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid #BDBDBD; vertical-align: top; }
+  th { font-weight: 600; }
+  .empty { margin-top: 12px; font-size: 14px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+  .btn {
+    padding: 14px 22px;
+    border: 1px solid var(--black);
+    border-radius: 0;
+    background: var(--black);
+    color: var(--paper);
+    font: inherit;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn.lime { background: var(--accent); color: var(--black); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn[hidden], #clear-all[hidden] { display: none; }
+  #db-status.bad { color: #b00020; font-weight: 600; }
+  .btn:hover:not(:disabled) { filter: brightness(1.15); }
+  #draw-result[hidden], #published-box[hidden] { display: none; }
+  #drawn-name {
+    margin: 8px 0 0;
+    font-size: 22px;
+    font-weight: 600;
+  }
+  #drawn-detail { margin: 6px 0 0; font-size: 14px; }
+  .thumb {
+    display: block;
+    width: 56px;
+    height: 56px;
+    object-fit: cover;
+    border: 1px solid var(--ink);
+    background: #eee;
+  }
+  #drawn-photo {
+    display: block;
+    width: min(420px, 100%);
+    max-height: 360px;
+    object-fit: contain;
+    margin: 12px 0 0;
+    border: 1px solid var(--ink);
+    background: #fff;
+  }
+  #drawn-photo[hidden] { display: none; }
+  #email-card[hidden] { display: none; }
+  .kv { margin: 8px 0 0; font-size: 14px; }
+  .kv b { display: inline-block; min-width: 7.5em; font-weight: 600; }
+  .note { margin: 10px 0 0; padding: 8px 10px; background: var(--accent); border: 1px solid var(--black); font-size: 13px; }
+  #email-frame {
+    display: block; width: 100%; height: 520px; margin-top: 12px;
+    border: 1px solid var(--ink); background: #fff;
+  }
+  details { margin-top: 10px; font-size: 13px; }
+  details summary { cursor: pointer; font-weight: 600; }
+  #email-text { white-space: pre-wrap; margin: 8px 0 0; padding: 10px; background: var(--field); border: 1px solid #BDBDBD; font: inherit; font-size: 13px; }
+  .token-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; font-size: 13px; }
+  .token-row input { padding: 8px 10px; border: 1px solid var(--black); border-radius: 0; font: inherit; min-width: 220px; }
+  #email-status { margin: 12px 0 0; font-size: 14px; font-weight: 600; }
+  #email-status.bad { color: #b00020; }
+  a { color: var(--ink); font-weight: 600; }
+  footer {
+    margin-top: 32px;
+    padding: 16px 18px 0;
+    border-top: 1px solid var(--ink);
+    text-align: center;
+    color: var(--ink);
+    font-size: 12px;
+  }
+</style>
+</head>
+<body>
+<p id="preview-banner" hidden>本地预览：数据库是本机模拟的假数据，不会写入正式库，也不会发信。 / Local preview — the database is simulated on this machine with fake data. Nothing reaches the live database and no email is sent.</p>
+<header class="poster">
+  <div class="logo-block">
+    <img class="logo" src="../assets/mushenzhen-full-green.svg" alt="mushenzhen" width="400" height="150">
+  </div>
+  <p class="hash">#madeinshenzhen</p>
+  <p class="yearline">2026 / MADE — IN — SHENZHEN</p>
+</header>
+<h1>抽奖管理 / Raffle admin</h1>
+<p class="lead">每三天抽取 1 位得主，奖品为 muShenzhen 马克杯。抽中后必须确认，才会写入数据库并出现在照片墙上。墙上只显示姓名和照片，不显示邮箱。<br>One winner every three days, for a muShenzhen mug. A draw is not saved or shown until you confirm it. The wall shows the name and photo only, never the email.</p>
+<main>
+  <section class="card" id="conn-card">
+    <h2>连接 / Connection</h2>
+    <div class="token-row">
+      <label for="notify-token">工作人员口令 / Staff token</label>
+      <input type="password" id="notify-token" autocomplete="off" placeholder="RAFFLE_ADMIN_TOKEN">
+      <button type="button" class="btn" id="reload" style="padding:8px 14px;font-size:13px;">加载 / Load</button>
+    </div>
+    <p id="db-status" role="status" class="meta"></p>
+  </section>
+  <section class="card" id="round-card">
+    <h2>选择开奖轮次 / Choose a draw</h2>
+    <p class="hint" id="window-copy"></p>
+    <div class="rounds" id="rounds"></div>
+    <p class="meta" id="round-meta"></p>
+  </section>
+  <section class="card" id="eligible-card">
+    <h2>本轮有效报名 / Eligible entries this round</h2>
+    <p class="hint">条件：活动 mushenzhen-2026、已报名抽奖、有姓名和有效邮箱、照片未隐藏、落在本轮时间窗、同一邮箱只计最早一条、已公布的得主不再进入后面轮次。</p>
+    <div id="eligible-list"></div>
+    <div class="actions">
+      <button type="button" class="btn lime" id="draw">抽签 / Draw</button>
+    </div>
+  </section>
+  <section class="card" id="draw-result" hidden>
+    <h2>待确认的得主 / Winner to confirm</h2>
+    <p class="hint">请先核对这张照片，再确认公布。确认后会写入数据库，并出现在照片墙的领奖通知里。<br>Preview this photo before you confirm and publish. Confirming saves the winner and shows it on the wall.</p>
+    <p id="drawn-name"></p>
+    <p id="drawn-detail"></p>
+    <img id="drawn-photo" alt="" hidden>
+    <div class="actions">
+      <button type="button" class="btn lime" id="confirm">确认并在墙上公布 / Confirm and publish to the wall</button>
+      <button type="button" class="btn" id="redraw">取消，重新抽 / Cancel and draw again</button>
+    </div>
+  </section>
+  <section class="card" id="email-card" hidden>
+    <h2>发送得主邮件 / Send winner email</h2>
+    <p class="hint">这是单独的一步，和「在墙上公布」互不影响。邮件由服务器通过 Resend 发出，邮箱不会出现在照片墙上。服务器没有配置 Resend 密钥时（包括本地预览）只做演示（dry run），不会真的发信。<br>A separate step from publishing to the wall. The server sends it through Resend; the email never reaches the wall. Without a Resend key on the server (including this local preview) it is a dry run and sends nothing.</p>
+    <p class="kv"><b>收件人 / To</b><span id="email-to">—</span></p>
+    <p class="kv"><b>发件人 / From</b><span id="email-from">—</span></p>
+    <p class="kv"><b>主题 / Subject</b><span id="email-subject">—</span></p>
+    <p class="note" id="email-placeholders" hidden></p>
+    <iframe id="email-frame" title="邮件预览 / Email preview" sandbox="" srcdoc=""></iframe>
+    <details><summary>纯文本版本 / Plain-text version</summary><pre id="email-text"></pre></details>
+    <div class="actions">
+      <button type="button" class="btn lime" id="send-email" disabled>发送得主邮件 / Send winner email</button>
+    </div>
+    <p id="email-status" role="status"></p>
+  </section>
+  <section class="card" id="published-box" hidden>
+    <h2>已公布得主 / Published winners</h2>
+    <div id="published-list"></div>
+    <div class="actions">
+      <a class="btn" id="wall-link" href="../?e=mushenzhen-2026">打开照片墙 / Open the wall</a>
+      <button type="button" class="btn lime" id="publish" hidden>公布到墙上 / Publish to the wall</button>
+      <button type="button" class="btn" id="unpublish">撤销本轮得主 / Retract this round's winner</button>
+      <button type="button" class="btn" id="clear-all" hidden>清空全部预览得主 / Clear preview winners</button>
+    </div>
+  </section>
+</main>
+<footer>
+  muShenzhen 2026 · raffle admin<br>
+  视觉素材来源：mushenzhen
+</footer>
+<script src="rules.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,156 @@
+[
+  {
+    "id": "preview-01",
+    "event": "mushenzhen-2026",
+    "name": "Maya Chen",
+    "email": "maya.chen.preview@example.com",
+    "socialHandle": "@maya (Instagram)",
+    "photoUrl": "assets/demo/diary.jpg",
+    "optedIn": true,
+    "deleted": false,
+    "createdAt": "2026-12-01T14:20:00+08:00"
+  },
+  {
+    "id": "preview-02",
+    "event": "mushenzhen-2026",
+    "name": "Jordan Lee",
+    "email": "jordan.lee.preview@example.com",
+    "socialHandle": "",
+    "photoUrl": "assets/demo/focus.jpg",
+    "optedIn": true,
+    "deleted": false,
+    "createdAt": "2026-12-03T11:05:00+08:00"
+  },
+  {
+    "id": "preview-03",
+    "event": "mushenzhen-2026",
+    "name": "Sam Rivera",
+    "email": "sam.rivera.preview@example.com",
+    "socialHandle": "@samr (X)",
+    "photoUrl": "assets/demo/diary.jpg",
+    "optedIn": true,
+    "deleted": false,
+    "createdAt": "2026-12-06T18:40:00+08:00"
+  },
+  {
+    "id": "preview-04",
+    "event": "mushenzhen-2026",
+    "name": "Maya Chen",
+    "email": "maya.chen.preview@example.com",
+    "socialHandle": "@maya (Instagram)",
+    "photoUrl": "assets/demo/diary.jpg",
+    "optedIn": true,
+    "deleted": false,
+    "createdAt": "2026-12-07T09:15:00+08:00"
+  },
+  {
+    "id": "preview-05",
+    "event": "mushenzhen-2026",
+    "name": "No Opt In",
+    "email": "no.optin.preview@example.com",
+    "socialHandle": "",
+    "photoUrl": "assets/demo/focus.jpg",
+    "optedIn": false,
+    "deleted": false,
+    "createdAt": "2026-12-05T16:00:00+08:00"
+  },
+  {
+    "id": "preview-06",
+    "event": "mushenzhen-2026",
+    "name": "Hidden Photo",
+    "email": "hidden.photo.preview@example.com",
+    "socialHandle": "",
+    "photoUrl": "assets/demo/diary.jpg",
+    "optedIn": true,
+    "deleted": true,
+    "createdAt": "2026-12-04T10:00:00+08:00"
+  },
+  {
+    "id": "preview-07",
+    "event": "mushenzhen-2026",
+    "name": "Missing Mail",
+    "email": "",
+    "socialHandle": "@missing",
+    "photoUrl": "assets/demo/focus.jpg",
+    "optedIn": true,
+    "deleted": false,
+    "createdAt": "2026-12-04T12:00:00+08:00"
+  },
+  {
+    "id": "preview-08",
+    "event": "other-event",
+    "name": "Wrong Event",
+    "email": "wrong.event.preview@example.com",
+    "socialHandle": "",
+    "photoUrl": "assets/demo/diary.jpg",
+    "optedIn": true,
+    "deleted": false,
+    "createdAt": "2026-12-04T13:00:00+08:00"
+  },
+  {
+    "id": "preview-09",
+    "event": "mushenzhen-2026",
+    "name": "Chris Park",
+    "email": "chris.park.preview@example.com",
+    "socialHandle": "@cpark (RedNote)",
+    "photoUrl": "assets/demo/focus.jpg",
+    "optedIn": true,
+    "deleted": false,
+    "createdAt": "2026-12-08T15:30:00+08:00"
+  },
+  {
+    "id": "preview-10",
+    "event": "mushenzhen-2026",
+    "name": "Riley Nguyen",
+    "email": "riley.nguyen.preview@example.com",
+    "socialHandle": "",
+    "photoUrl": "assets/demo/diary.jpg",
+    "optedIn": true,
+    "deleted": false,
+    "createdAt": "2026-12-09T19:10:00+08:00"
+  },
+  {
+    "id": "preview-11",
+    "event": "mushenzhen-2026",
+    "name": "Avery Kim",
+    "email": "avery.kim.preview@example.com",
+    "socialHandle": "@averyk (WeChat)",
+    "photoUrl": "assets/demo/focus.jpg",
+    "optedIn": true,
+    "deleted": false,
+    "createdAt": "2026-12-11T08:45:00+08:00"
+  },
+  {
+    "id": "preview-12",
+    "event": "mushenzhen-2026",
+    "name": "Quinn Zhao",
+    "email": "quinn.zhao.preview@example.com",
+    "socialHandle": "",
+    "photoUrl": "assets/demo/diary.jpg",
+    "optedIn": true,
+    "deleted": false,
+    "createdAt": "2026-12-12T21:05:00+08:00"
+  },
+  {
+    "id": "preview-13",
+    "event": "mushenzhen-2026",
+    "name": "Sage Patel",
+    "email": "sage.patel.preview@example.com",
+    "socialHandle": "@sagep (Instagram)",
+    "photoUrl": "assets/demo/focus.jpg",
+    "optedIn": true,
+    "deleted": false,
+    "createdAt": "2026-12-14T13:25:00+08:00"
+  },
+  {
+    "id": "preview-14",
+    "event": "mushenzhen-2026",
+    "name": "Remy Olsen",
+    "email": "remy.olsen.preview@example.com",
+    "socialHandle": "",
+    "photoUrl": "assets/demo/diary.jpg",
+    "optedIn": true,
+    "deleted": false,
+    "createdAt": "2026-12-15T17:50:00+08:00"
+  }
+]

@@ -14,9 +14,8 @@
   })();
   if (EVENT_SLUG) $("event-editor").dataset.active = "1";   // 活动编辑表单只在活动页的管理模式出现
 
-  // ---------- 顶栏：活动名 + 日期场地 + 官方 logo ----------
-  // Black block under the logo. A live schedule can pass a name later.
-  // Empty, or a name that is only the slug, falls back to the config event.
+  // ---------- 顶栏：上海日期 + 官方 logo ----------
+  // The black block is today's date in Asia/Shanghai. ?now= previews another day.
   function currentEventName(name) {
     var text = name ? String(name).trim() : "";
     if (!text) return CFG.eventName || "muShenzhen 2026";
@@ -36,29 +35,39 @@
     if (scheduleApplied) return;
     setEventTitle(currentEventName(name));
   }
-  function showScheduleTitle(title) {
-    scheduleApplied = true;
-    setEventTitle(title || currentEventName(""));
-  }
-  function loadScheduleName() {
-    var schedule = window.MushenzhenSchedule;
-    if (!schedule) return;
+  function wallNowMs() {
     var nowValue = "";
     var match = /[?&]now=([^&]+)/.exec(location.search);
     if (match) nowValue = decodeURIComponent(match[1]);
-    var nowMs = schedule.parseNowParam(nowValue, Date.now());
-    var live = location.hostname === "mufriends.mushenzhen.xyz";
-    var url = live ? "/events/now?now=" + encodeURIComponent(new Date(nowMs).toISOString()) : "schedule-sample.json";
-    fetch(url).then(function (res) {
-      if (!res.ok) throw new Error("schedule");
-      return res.json();
-    }).then(function (data) {
-      var running = (data && (data.source === "sola" || data.source === "sample"))
-        ? (data.events || [])
-        : schedule.runningAt(schedule.normalizeList(data), nowMs);
-      var current = schedule.chooseCurrent(running);
-      showScheduleTitle(current ? current.title : "");
-    }).catch(function () {});
+    var schedule = window.MushenzhenSchedule;
+    if (schedule && schedule.parseNowParam) return schedule.parseNowParam(nowValue, Date.now());
+    if (!nowValue) return Date.now();
+    var ms = Date.parse(String(nowValue).trim().replace(" ", "+"));
+    return isNaN(ms) ? Date.now() : ms;
+  }
+  function loadScheduleName() {
+    var when = new Date(wallNowMs());
+    var parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: "Asia/Shanghai",
+      year: "numeric",
+      month: "numeric",
+      day: "numeric"
+    }).formatToParts(when);
+    var map = {};
+    for (var i = 0; i < parts.length; i++) map[parts[i].type] = parts[i].value;
+    var year = map.year;
+    var monthNum = String(parseInt(map.month, 10));
+    var dayNum = String(parseInt(map.day, 10));
+    var en = new Intl.DateTimeFormat("en-US", {
+      timeZone: "Asia/Shanghai",
+      year: "numeric",
+      month: "short",
+      day: "numeric"
+    }).format(when);
+    // English first. Spaces around 年 / 月 / 日 as marked.
+    var zh = year + " 年 " + monthNum + " 月 " + dayNum + " 日";
+    scheduleApplied = true;
+    setEventTitle(en + " /\n" + zh);
   }
   function renderSlogan(text) {
     var pill = $("slogan-pill");
@@ -100,7 +109,7 @@
     $("qr-box").style.display = "block";
     new QRCode($("qr"), {
       text: qrText,
-      width: 108, height: 108,
+      width: 96, height: 96,
       colorDark: "#111111", colorLight: "#ffffff",
       correctLevel: QRCode.CorrectLevel.M
     });
@@ -108,15 +117,43 @@
 
   // ---------- 滚动引擎 ----------
   var wall = $("wall");
-  var rowCount = Math.max(2, Math.min(4, CFG.rows || 3));
   var gap = CFG.gap == null ? 26 : CFG.gap;
-  var wallBox = wall.getBoundingClientRect();
-  var wallPad = parseFloat(getComputedStyle(wall).paddingTop) + parseFloat(getComputedStyle(wall).paddingBottom);
-  var openH = Math.floor((wallBox.height - wallPad) / rowCount) - gap - 8;
-  var photoH = CFG.photoHeight > 0 ? CFG.photoHeight : Math.max(160, openH);
-  var photoW = Math.round(photoH * 4 / 3);
   var cellTiltSeed = 0;
-  var innerH = photoH - 18; // 卡片内边距 8 + 10
+  var photoH = 160;
+  var photoW = 213;
+  var innerH = 142;
+  var landscapeRows = Math.max(2, Math.min(4, CFG.rows || 2));
+
+  function measureWall() {
+    var box = wall.getBoundingClientRect();
+    var pad = parseFloat(getComputedStyle(wall).paddingTop) + parseFloat(getComputedStyle(wall).paddingBottom);
+    if (isNaN(pad)) pad = 0;
+    return { width: box.width, height: box.height, pad: pad };
+  }
+  // 16:9 venue TVs stay at CFG.rows (2). Square or taller wall areas get 3 rows.
+  function desiredRowCount() {
+    var m = measureWall();
+    var w = m.width || 1;
+    var h = m.height || 0;
+    if (h / w >= 1) return 3;
+    return landscapeRows;
+  }
+  function computePhotoH(count, wallH, wallPad) {
+    // Row box is photoH + 28 for tilt and the hard shadow. Size cards so
+    // every row fits inside the padded wall; bottom padding is the breathing
+    // room so captions are not clipped at the screen edge.
+    var rowChrome = 28;
+    var slot = Math.floor((wallH - wallPad) / Math.max(1, count));
+    var h = CFG.photoHeight > 0 ? CFG.photoHeight : slot - rowChrome;
+    return Math.max(160, h);
+  }
+  function applyMeasuredSizes() {
+    var m = measureWall();
+    var count = Math.max(1, rows.length || desiredRowCount());
+    photoH = computePhotoH(count, m.height, m.pad);
+    photoW = Math.round(photoH * 4 / 3);
+    innerH = photoH - 18;
+  }
 
   // 按图片真实比例修正显示宽度（竖版「遇」卡片完整展示，不被裁切）
   function clipCaption(text) {
@@ -136,6 +173,8 @@
     }
   }
 
+  var Order = window.MushenzhenOrder;
+
   function Row(dir) {
     this.el = document.createElement("div");
     this.el.className = "row";
@@ -143,18 +182,18 @@
     this.el.style.paddingLeft = "12px";           // 给左倾卡片留位
     this.dir = dir;
     this.offset = 0;
-    this.origins = [];
     wall.appendChild(this.el);
   }
-  Row.prototype.addCell = function (item) {
-    var self = this;
+
+  // One wall card for one photo. Every card is its own element, so a row can show
+  // any photo in any order and removing a photo only drops its own cards.
+  function makeCell(item) {
     var cell = document.createElement("div");
     cell.className = "cell";
     cell.style.height = photoH + "px";
     cell.style.marginRight = gap + "px";
     cell.style.setProperty("--tilt", (((cellTiltSeed++ * 37) % 5) - 2) * 0.9 + "deg");
     cell.dataset.pid = item.id;
-    cell.dataset.origin = "1";
 
     // 宽度跟随图片真实比例：竖版「遇」卡片完整展示，不被裁切
     var caption = clipCaption(item.message);
@@ -167,12 +206,7 @@
     fitImg(img);
     img.addEventListener("load", function () {
       fitImg(img);
-      var copies = self.el.querySelectorAll('[data-clone="1"][data-pid="' + item.id + '"] img');
-      for (var i = 0; i < copies.length; i++) {
-        copies[i].style.width = img.style.width;
-        copies[i].style.height = img.style.height;
-      }
-      self.ensureFilled();
+      scheduleTopUp();
     });
     // 加载失败重试 3 次，仍失败则从墙上移除，避免留破图框
     var fails = 0;
@@ -180,12 +214,8 @@
       fails++;
       if (fails <= 3) {
         setTimeout(function () { img.src = item.url; }, 1500 * fails);
-      } else if (cell.parentNode) {
-        var rowEl = cell.parentNode;
-        rowEl.removeChild(cell);
-        var idx = rows.findIndex(function (r) { return r.el === rowEl; });
-        if (idx >= 0) counts[idx]--;
-        self.ensureFilled();
+      } else {
+        dropFromWall(item.id);
       }
     });
     cell.appendChild(img);
@@ -201,69 +231,161 @@
     del.textContent = "✕";
     del.title = "删除这张照片 · Delete";
     cell.appendChild(del);
-
-    this.el.appendChild(cell);
-    this.origins.push(cell);
-    this.ensureFilled();
     return cell;
+  }
+
+  function albumIds() {
+    return albumItems.map(function (item) { return item.id; });
+  }
+
+  // A row is whole cycles of the album, so the wrap-around seam is
+  // "previous photo -> next photo", never the same photo twice (album >= 2).
+  Row.prototype.appendCycle = function (startIdx) {
+    var n = albumItems.length;
+    for (var k = 0; k < n; k++) this.el.appendChild(makeCell(albumItems[(startIdx + k) % n]));
   };
 
-  // 该行内容总宽（含间距）
-  Row.prototype.rowWidth = function () {
+  // Rebuild this row from the album. Row r starts at album index r % n, so
+  // neighbouring rows begin on different photos (A,B,A,B / B,A,B,A).
+  Row.prototype.rebuild = function (rowIndex) {
+    while (this.el.firstChild) this.el.removeChild(this.el.firstChild);
+    // A right-moving row (dir 1) must not start above zero: the scroller would jump a
+    // whole card to the left and hide the card meant to be first. Start just below.
+    this.offset = this.dir === 1 ? -0.001 : 0;
+    this.el.style.transform = "";
+    if (!albumItems.length) return;
+    this.appendCycle(Order.startIndex(rowIndex, albumItems.length));
+    this.topUp();
+  };
+
+  // Cover the viewport by appending whole cycles that continue after the row's
+  // last card, so the cyclic order survives scrolling (which rotates the cards).
+  Row.prototype.topUp = function () {
+    var n = albumItems.length;
+    if (!n) return;
+    var view = wall.clientWidth || window.innerWidth;
+    var guard = 0;
+    while (this.contentWidth() < view + 48 && guard < 40) {
+      var last = this.el.lastElementChild;
+      var start = last ? Order.indexAfter(albumIds(), last.dataset.pid) : 0;
+      this.appendCycle(start);
+      guard++;
+    }
+  };
+
+  var topUpPending = false;
+  function scheduleTopUp() {
+    if (topUpPending) return;
+    topUpPending = true;
+    requestAnimationFrame(function () {
+      topUpPending = false;
+      if (typeof rows !== "undefined") rows.forEach(function (r) { r.topUp(); });
+    });
+  }
+
+  Row.prototype.contentWidth = function () {
     var w = 0;
     for (var c = this.el.firstElementChild; c; c = c.nextElementSibling) w += c.offsetWidth + gap;
     return w;
   };
-
-  // 把这一行的照片重复到至少两倍视口宽，循环时没有空白段。
-  Row.prototype.ensureFilled = function () {
-    var spacers = this.el.querySelectorAll(".spacer");
-    for (var s = 0; s < spacers.length; s++) spacers[s].parentNode.removeChild(spacers[s]);
-    if (!this.origins.length) return;
-    var need = Math.max(wall.clientWidth, window.innerWidth) * 2;
-    var guard = 0;
-    var n = this.origins.length;
-    while (this.rowWidth() < need && guard < n * 40) {
-      var src = this.origins[guard % n];
-      var copy = src.cloneNode(true);
-      copy.dataset.clone = "1";
-      copy.removeAttribute("data-origin");
-      this.el.appendChild(copy);
-      guard++;
-      if (!src.offsetWidth) break;
-    }
-  };
-
   Row.prototype.tick = function (dt) {
     var speed = (CFG.speed || 42) * dt;
     var first = this.el.firstElementChild;
     if (!first) return;
-    if (this.dir === -1) {
+    var total = this.contentWidth();
+    var view = wall.clientWidth || window.innerWidth;
+    // Enough unique photos to cover the screen: recycle the single copy.
+    // Too few: slide the short row across and bring it back from the other side.
+    if (total >= view) {
+      if (this.dir === -1) {
+        this.offset -= speed;
+        var w = first.offsetWidth + gap;
+        if (this.offset <= -w) { this.el.appendChild(first); this.offset += w; }
+      } else {
+        if (this.offset > 0) this.offset = -(first.offsetWidth + gap);
+        this.offset += speed;
+        if (this.offset >= 0) {
+          var last = this.el.lastElementChild;
+          var wl = last.offsetWidth + gap;
+          this.el.insertBefore(last, first);
+          this.offset -= wl;
+        }
+      }
+    } else if (this.dir === -1) {
       this.offset -= speed;
-      var w = first.offsetWidth + gap;
-      if (this.offset <= -w) { this.el.appendChild(first); this.offset += w; }
+      if (total > 0 && this.offset <= -total) this.offset = view;
     } else {
       this.offset += speed;
-      if (this.offset >= 0) {
-        var last = this.el.lastElementChild;
-        var wl = last.offsetWidth + gap;
-        this.el.insertBefore(last, first);
-        this.offset -= wl;
-      }
+      if (total > 0 && this.offset >= view) this.offset = -total;
     }
     this.el.style.transform = "translateX(" + this.offset + "px)";
   };
 
+  function resizeCell(cell) {
+    cell.style.height = photoH + "px";
+    cell.style.marginRight = gap + "px";
+    var caption = cell.querySelector(".cap");
+    var imgH = caption ? Math.max(40, innerH - 26) : innerH;
+    var img = cell.querySelector("img");
+    if (!img) return;
+    img.style.height = imgH + "px";
+    img.style.width = Math.round(imgH * 4 / 3) + "px";
+    fitImg(img);
+  }
+  function applyCardSizes() {
+    for (var i = 0; i < rows.length; i++) {
+      rows[i].el.style.height = (photoH + 28) + "px";
+      var cells = rows[i].el.querySelectorAll(".cell");
+      for (var j = 0; j < cells.length; j++) resizeCell(cells[j]);
+    }
+  }
+  function relayoutWall() {
+    var m = measureWall();
+    if (!m.width || !m.height) return;
+    var nextCount = desiredRowCount();
+    var nextH = computePhotoH(nextCount, m.height, m.pad);
+    var widthOnly = nextCount === rows.length && nextH === photoH;
+    if (widthOnly) {
+      rows.forEach(function (r) { r.topUp(); });
+      return;
+    }
+    photoH = nextH;
+    photoW = Math.round(photoH * 4 / 3);
+    innerH = photoH - 18;
+    // 2 <-> 3 rows: add or drop a row. The album is kept; a new row starts at its own
+    // offset (row r at album index r) and existing rows are left as they are.
+    while (rows.length < nextCount) {
+      var added = new Row(rows.length % 2 === 0 ? -1 : 1);
+      rows.push(added);
+      added.rebuild(rows.length - 1);
+    }
+    while (rows.length > nextCount) {
+      var gone = rows.pop();
+      if (gone.el && gone.el.parentNode) gone.el.parentNode.removeChild(gone.el);
+    }
+    applyCardSizes();
+    rows.forEach(function (r) { r.topUp(); });
+    lastT = performance.now();
+  }
+
   var rows = [];
-  for (var i = 0; i < rowCount; i++) rows.push(new Row(i % 2 === 0 ? -1 : 1));
-  rows.forEach(function (r) { if (r.dir === 1) r.offset = -photoW - gap; });
+  applyMeasuredSizes();
+  var startCount = desiredRowCount();
+  for (var i = 0; i < startCount; i++) rows.push(new Row(i % 2 === 0 ? -1 : 1));
 
   var lastT = performance.now();
-  document.addEventListener("visibilitychange", function () { lastT = performance.now(); });
-  window.addEventListener("resize", function () {
+  var resizeTimer = null;
+  function scheduleRelayout() {
     lastT = performance.now();
-    rows.forEach(function (r) { r.ensureFilled(); });
-  });
+    if (resizeTimer) clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () {
+      resizeTimer = null;
+      relayoutWall();
+    }, 180);
+  }
+  document.addEventListener("visibilitychange", function () { lastT = performance.now(); });
+  window.addEventListener("resize", scheduleRelayout);
+  window.addEventListener("orientationchange", scheduleRelayout);
   (function loop(now) {
     var dt = Math.min(0.05, (now - lastT) / 1000);
     lastT = now;
@@ -272,32 +394,86 @@
   })(lastT);
 
   // ---------- 照片集合管理 ----------
+  // Same image, even with a different caption, is one photograph.
+  function imageKey(url) {
+    var u = String(url || "");
+    if (!u) return "";
+    if (u.slice(0, 5) === "data:") return u;
+    var cut = u.search(/[?#]/);
+    return cut === -1 ? u : u.slice(0, cut);
+  }
   var seen = {};
-  var counts = rows.map(function () { return 0; });
+  var seenUrls = {};
+  // Unique photos in album order. Shuffled once when the wall loads, then stable;
+  // a new upload goes to the end.
+  var albumItems = [];
 
-  function addToWall(item) {
-    if (seen[item.id]) return;
+  function duplicateImage(item) {
+    var key = imageKey(item && item.url);
+    if (!key) return true;
+    var owner = seenUrls[key];
+    return !!(owner && owner !== item.id);
+  }
+
+  function claimItem(item) {
+    if (!item || seen[item.id]) return false;
+    if (duplicateImage(item)) { seen[item.id] = true; return false; }
     seen[item.id] = true;
-    var idx = 0;
-    for (var i = 1; i < rows.length; i++) if (counts[i] < counts[idx]) idx = i;
-    rows[idx].addCell(item);
-    counts[idx]++;
+    var key = imageKey(item.url);
+    if (key) seenUrls[key] = item.id;
+    return true;
+  }
+
+  function rebuildAllRows() {
+    rows.forEach(function (r, i) { r.rebuild(i); });
+  }
+
+  // The first load: the whole batch is shuffled, then every row is laid out once.
+  function addBatchToWall(items) {
+    var fresh = [];
+    items.forEach(function (item) { if (claimItem(item)) fresh.push(item); });
+    if (!fresh.length) return;
+    albumItems = albumItems.concat(Order.shuffle(fresh));
+    rebuildAllRows();
     $("empty").style.display = "none";
   }
 
-  function removePhoto(pid) {
-    var cells = wall.querySelectorAll('[data-pid="' + pid + '"]');
-    for (var i = 0; i < cells.length; i++) {
-      var cell = cells[i];
-      var rowEl = cell.parentNode;
-      var rowIdx = rows.findIndex(function (r) { return r.el === rowEl; });
-      cell.parentNode.removeChild(cell);
-      if (rowIdx >= 0 && cell.dataset.origin === "1") {
-        counts[rowIdx]--;
-        rows[rowIdx].origins = rows[rowIdx].origins.filter(function (origin) { return origin.dataset.pid !== pid; });
-      }
+  // A later upload: appended to the album and inserted after the previous last photo
+  // in every row, so no row ever shows the same photo twice in a row. While the
+  // album is smaller than the row count the rows are simply laid out again, so the
+  // stagger (row r starts at photo r) still holds.
+  function addToWall(item) {
+    if (!claimItem(item)) return;
+    var before = albumItems.length;
+    var prevLast = before ? albumItems[before - 1].id : null;
+    albumItems.push(item);
+    if (before < rows.length) {
+      rebuildAllRows();
+    } else {
+      rows.forEach(function (r) {
+        var cells = Array.prototype.slice.call(r.el.children).filter(function (c) { return c.dataset.pid === prevLast; });
+        cells.forEach(function (c) { r.el.insertBefore(makeCell(item), c.nextSibling); });
+        r.topUp();
+      });
     }
-    rows.forEach(function (r) { r.ensureFilled(); });
+    $("empty").style.display = "none";
+  }
+
+  // Take a photo out of the album and every row. The rest of each row stays one
+  // cyclic run of the album.
+  function dropFromWall(pid) {
+    if (!albumItems.some(function (entry) { return entry.id === pid; })) return;
+    var cells = wall.querySelectorAll('[data-pid="' + pid + '"]');
+    for (var i = 0; i < cells.length; i++) cells[i].parentNode.removeChild(cells[i]);
+    Object.keys(seenUrls).forEach(function (key) {
+      if (seenUrls[key] === pid) delete seenUrls[key];
+    });
+    albumItems = albumItems.filter(function (entry) { return entry.id !== pid; });
+    rows.forEach(function (r) { r.topUp(); });
+  }
+
+  function removePhoto(pid) {
+    dropFromWall(pid);
     if (sb) {
       sb.from("photos").update({ deleted: true }).eq("id", pid)
         .then(function (res) { if (res.error) console.warn("云端删除失败", res.error); });
@@ -318,11 +494,21 @@
   var popupQueue = [];
   var popping = false;
 
+  function isAwardShowing() {
+    return $("popup").classList.contains("award") && $("popup").classList.contains("show");
+  }
   function enqueuePopup(item) {
+    if (!item || seen[item.id] || duplicateImage(item)) {
+      if (item && item.id) seen[item.id] = true;
+      return;
+    }
+    var key = imageKey(item.url);
+    if (key) seenUrls[key] = item.id;
     popupQueue.push(item);
-    if (!popping) nextPopup();
+    if (!popping && !isAwardShowing()) nextPopup();
   }
   function nextPopup() {
+    if (isAwardShowing()) { popping = false; return; }
     var item = popupQueue.shift();
     if (!item) { popping = false; return; }
     popping = true;
@@ -334,7 +520,7 @@
       $("popup").classList.remove("show");
       addToWall(item);
       setTimeout(nextPopup, 350);
-    }, CFG.popupMs || 4200);
+    }, CFG.popupMs || 2100);
   }
 
   // ---------- 管理模式：按 M 切换 ----------
@@ -474,7 +660,7 @@
 
   function initialFetch() {
     sb.from("photos")
-      .select("*")
+      .select("id,nickname,message,photo_url,event,deleted,created_at")
       .eq("deleted", false)
       .eq("event", EVENT_SLUG)
       .order("created_at", { ascending: false })
@@ -483,7 +669,7 @@
         if (res.error) { statusEl.className = "err"; console.warn("初次拉取失败", res.error); return; }
         var items = (res.data || []).map(toItem).filter(function (it) { return it.url; }).reverse();
         if (items.length === 0) $("empty").style.display = "flex";
-        items.forEach(addToWall);
+        addBatchToWall(items);
         if (res.data && res.data.length > 0) lastTime = res.data[0].created_at;
         else if (!lastTime) lastTime = new Date().toISOString();
       });
@@ -492,7 +678,7 @@
   function pollNew() {
     if (!lastTime) return;
     sb.from("photos")
-      .select("*")
+      .select("id,nickname,message,photo_url,event,deleted,created_at")
       .eq("deleted", false)
       .eq("event", EVENT_SLUG)
       .gt("created_at", lastTime)
@@ -548,9 +734,9 @@
 
   function startDemo() {
     var n = CFG.demoCount || 15;
-    for (var i = 0; i < n; i++) {
-      addToWall({ id: "demo-" + i, url: makeDemoPhoto(i), nickname: "", message: "" });
-    }
+    var batch = [];
+    for (var i = 0; i < n; i++) batch.push({ id: "demo-" + i, url: makeDemoPhoto(i), nickname: "", message: "" });
+    addBatchToWall(batch);
     var k = n;
     setInterval(function () {
       enqueuePopup({
@@ -579,54 +765,161 @@
     var posters = [
       { url: "assets/demo/focus.jpg", message: "记录正在创造的项目，把现场的过程留给后来的人再看一眼", nickname: "" },
       { url: "assets/demo/diary.jpg", message: "", nickname: "@joedoe (Instagram)" },
-      { url: "assets/demo/rewards.jpg", message: "来领取特别奖励", nickname: "@joedoe (Instagram)" },
-      { url: "assets/demo/diary.jpg", message: "", nickname: "" }
+      { url: "assets/demo/rewards.jpg", message: "来领取特别奖励", nickname: "@joedoe (Instagram)" }
     ];
+    // ?photos=N keeps only the first N posters (preview of a small album).
+    var cap = /[?&]photos=(\d+)/.exec(location.search);
+    if (cap) posters = posters.slice(0, Math.max(1, parseInt(cap[1], 10)));
     var byId = {};
-    var n = 0;
-    for (var round = 0; round < 3; round++) {
-      for (var s = 0; s < posters.length; s++) {
-        var shot = posters[s];
-        var item = {
-          id: "demo-" + n,
-          url: shot.url,
-          message: shot.message,
-          nickname: shot.nickname
-        };
-        byId[item.id] = item;
-        addToWall(item);
-        n++;
-      }
+    var batch = [];
+    for (var s = 0; s < posters.length; s++) {
+      var shot = posters[s];
+      var item = {
+        id: "demo-" + s,
+        url: shot.url,
+        message: shot.message,
+        nickname: shot.nickname
+      };
+      byId[item.id] = item;
+      batch.push(item);
     }
+    addBatchToWall(batch);
     wall.addEventListener("click", function (e) {
       var t = e.target;
       if (t.classList && t.classList.contains("del")) return;
       while (t && t !== wall && !(t.classList && t.classList.contains("cell"))) t = t.parentNode;
       if (!t || t === wall) return;
       var item = byId[t.dataset.pid];
-      if (item) showFixedPopup(item);
-    });
-    function closeReviewPopup() {
-      $("popup").classList.remove("show", "review");
-    }
-    $("popup").addEventListener("click", function (e) {
-      if (e.target !== $("popup")) return;
-      closeReviewPopup();
-    });
-    $("popup-close").addEventListener("click", function (e) {
-      e.stopPropagation();
-      closeReviewPopup();
-    });
-    document.addEventListener("keydown", function (e) {
-      if (e.key !== "Escape") return;
-      if (!$("popup").classList.contains("review")) return;
-      closeReviewPopup();
+      if (item && !isAwardShowing()) showFixedPopup(item);
     });
   }
 
+  // ---------- 抽奖得主通知：复用现有 #popup 灯箱，只显示姓名和照片，15 秒后自动关闭 ----------
+  // 得主来自数据库：墙定时读已公布的得主（name、photo_url、round_date、published_at，
+  // 匿名密钥只读得到这几列，没有邮箱）。每位得主在每块屏上只弹一次（id 记在 localStorage）。
+  // 开关 CFG.raffleWinnersRead 默认 false：SQL 跑完之前线上完全不变。表或接口不存在时静默。
+  // ?demo=1 / ?winner=1 仍然弹出示例得主 Alex Example，不连数据库。
+  // 本机预览：加 ?raffleSim=1（只在 localhost / 127.0.0.1 生效）读本地服务器模拟的数据库。
+  var RAFFLE_SHOWN_KEY = "mushenzhen-2026-raffle-shown";
+  var RAFFLE_SAMPLE_NAME = "Alex Example";
+  var RAFFLE_SAMPLE_PHOTO = "assets/demo/diary.jpg";
+  var AWARD_CAPTION = "请到前台领取 muShenzhen 马克杯。\nPlease collect your muShenzhen mug at the front desk.";
+  var RAFFLE_POLL_MS = 20000;
+  var awardTimer = null;
+  var awardOpen = false;
+
+  function wantsWinnerPreview() {
+    return /[?&](?:demo|winner)=1(?:&|$)/.test(location.search);
+  }
+  function raffleSimMode() {
+    return /[?&]raffleSim=1(?:&|$)/.test(location.search) && /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  }
+  function raffleReadEnabled() {
+    if (EVENT_SLUG && EVENT_SLUG !== knownSlug) return false;
+    return raffleSimMode() || CFG.raffleWinnersRead === true;
+  }
+  function shownWinners() {
+    try {
+      var list = JSON.parse(localStorage.getItem(RAFFLE_SHOWN_KEY) || "[]");
+      return Array.isArray(list) ? list : [];
+    } catch (err) {
+      return [];
+    }
+  }
+  function markWinnersShown(ids) {
+    var list = shownWinners();
+    ids.forEach(function (id) { if (list.indexOf(id) < 0) list.push(id); });
+    try { localStorage.setItem(RAFFLE_SHOWN_KEY, JSON.stringify(list.slice(-50))); } catch (err) {}
+  }
+  function safePhotoUrl(url) {
+    var u = String(url || "").trim();
+    return /^https:\/\//.test(u) || /^assets\//.test(u) ? u : "";
+  }
+
+  function closeAwardPopup() {
+    if (awardTimer) {
+      clearTimeout(awardTimer);
+      awardTimer = null;
+    }
+    awardOpen = false;
+    $("popup").classList.remove("show", "review", "award");
+    if (popupQueue.length && !popping) setTimeout(nextPopup, 350);
+  }
+  function closePopup() {
+    if ($("popup").classList.contains("award")) closeAwardPopup();
+    else $("popup").classList.remove("show", "review", "award");
+  }
+  function showAward(name, photoUrl) {
+    if (awardTimer) {
+      clearTimeout(awardTimer);
+      awardTimer = null;
+    }
+    awardOpen = true;
+    $("popup-img").src = photoUrl || RAFFLE_SAMPLE_PHOTO;
+    $("popup-img").alt = name;
+    $("popup-nick").textContent = name;
+    $("popup-msg").textContent = AWARD_CAPTION;
+    $("popup").classList.add("show", "review", "award");
+    awardTimer = setTimeout(closeAwardPopup, CFG.awardPopupMs || 15000);
+  }
+  // The sample winner for ?demo=1 / ?winner=1. Shown once per page load.
+  function showSampleAward() {
+    if (!wantsWinnerPreview() || raffleSimMode()) return;
+    showAward(RAFFLE_SAMPLE_NAME, RAFFLE_SAMPLE_PHOTO);
+  }
+
+  function winnersUrl() {
+    var base = raffleSimMode() ? location.origin + "/proxy" : String((CFG.supabase && CFG.supabase.url) || "");
+    return base + "/rest/v1/raffle_winners?select=id,name,photo_url,round_date,published_at" +
+      "&event=eq." + encodeURIComponent(knownSlug) +
+      "&published_at=not.is.null&order=published_at.desc&limit=5";
+  }
+  // Announce the newest winner this screen has not shown yet. Older unshown ones are
+  // marked shown without a popup, so a freshly opened screen does not replay history.
+  function announceWinners(rows) {
+    if (!Array.isArray(rows) || !rows.length) return;
+    var shown = shownWinners();
+    var fresh = rows.filter(function (r) {
+      return r && r.id && String(r.name || "").trim() && r.published_at && shown.indexOf(r.id) < 0;
+    });
+    if (!fresh.length) return;
+    // The wall is busy (a new-photo popup or a winner is on screen): try again next poll.
+    if (awardOpen || popping || $("popup").classList.contains("show")) return;
+    var newest = fresh[0];   // rows come newest first
+    markWinnersShown(fresh.map(function (r) { return r.id; }));
+    showAward(String(newest.name).trim(), safePhotoUrl(newest.photo_url));
+  }
+  function pollWinners() {
+    var key = (CFG.supabase && CFG.supabase.anonKey) || "";
+    fetch(winnersUrl(), { headers: { apikey: key, authorization: "Bearer " + key }, cache: "no-store" })
+      .then(function (res) { return res.ok ? res.json() : []; })
+      .then(announceWinners)
+      .catch(function () { /* table or route not there yet: show nothing */ });
+  }
+  function startWinnersPoll() {
+    if (!raffleReadEnabled()) return;
+    setTimeout(pollWinners, 1500);
+    setInterval(pollWinners, RAFFLE_POLL_MS);
+  }
+  $("popup").addEventListener("click", function (e) {
+    if (e.target !== $("popup")) return;
+    if (!$("popup").classList.contains("review") && !$("popup").classList.contains("award")) return;
+    closePopup();
+  });
+  $("popup-close").addEventListener("click", function (e) {
+    e.stopPropagation();
+    closePopup();
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    if (!$("popup").classList.contains("show")) return;
+    if (!$("popup").classList.contains("review") && !$("popup").classList.contains("award")) return;
+    closePopup();
+  });
+
   // ---------- 启动 ----------
   // 调试钩子：控制台可手动加照片验证布局
-  window.__wall = { add: addToWall, popup: enqueuePopup, remove: removePhoto };
+  window.__wall = { add: addToWall, addBatch: addBatchToWall, popup: enqueuePopup, remove: removePhoto, rows: function () { return rows; }, album: function () { return albumIds(); } };
 
   var sbCfg = CFG.supabase || {};
   loadScheduleName();
@@ -638,4 +931,6 @@
     console.info("[照片墙] 未配置 Supabase，进入 demo 模式");
     startDemo();
   }
+  showSampleAward();
+  startWinnersPoll();
 })();

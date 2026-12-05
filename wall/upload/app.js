@@ -143,26 +143,56 @@
     img.src = url;
   }
 
-  function isContactOpen() {
-    return $("contact-toggle").getAttribute("aria-expanded") === "true";
+  function isRaffleOpen() {
+    return $("raffle-toggle").getAttribute("aria-expanded") === "true";
   }
-  function setContactOpen(isOpen) {
-    $("contact-toggle").setAttribute("aria-expanded", isOpen ? "true" : "false");
-    $("contact-panel").hidden = !isOpen;
-    if (!isOpen) $("contact").value = "";
+  function clearRaffleFields() {
+    setRaffleOpen(false);
   }
-  function optedContact() {
-    if (!isContactOpen()) return "";
-    return $("contact").value.trim().slice(0, 80);
+  function setRaffleOpen(isOpen) {
+    $("raffle-toggle").setAttribute("aria-expanded", isOpen ? "true" : "false");
+    $("raffle-panel").hidden = !isOpen;
+    if (!isOpen) clearRaffleFields();
   }
-  function handleContactToggle() {
-    setContactOpen(!isContactOpen());
+  function raffleName() {
+    if (!isRaffleOpen()) return "";
+    return $("raffle-name").value.trim().slice(0, 80);
   }
-
-  $("contact-toggle").addEventListener("click", handleContactToggle);
-
+  function raffleEmail() {
+    if (!isRaffleOpen()) return "";
+    return $("raffle-email").value.trim().slice(0, 120);
+  }
+  function raffleHandle() {
+    if (!isRaffleOpen()) return "";
+    return $("raffle-handle").value.trim().slice(0, 80);
+  }
+  function isValidEmail(value) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+  }
+  function isEnteringRaffle() {
+    if (!isRaffleOpen()) return false;
+    return !!(raffleName() || raffleEmail() || raffleHandle() || $("raffle-consent").checked);
+  }
+  function raffleReady() {
+    return !!raffleName() && isValidEmail(raffleEmail()) && $("raffle-consent").checked;
+  }
+  function publicCredit() {
+    // Social handle first, then name. Never the email.
+    return raffleHandle() || raffleName();
+  }
+  function updateRaffleConsentVisibility() {
+    var entering = isEnteringRaffle();
+    $("raffle-consent-wrap").hidden = !entering;
+    if (!entering) $("raffle-consent").checked = false;
+  }
   function canSend() {
-    return !busy && !!selected;
+    if (busy || !selected) return false;
+    if (isEnteringRaffle() && !raffleReady()) return false;
+    return true;
+  }
+  function allowsRaffleWrite() {
+    // Only after Sunny runs sql/mushenzhen-2026-raffle.sql and flips this flag.
+    return allowsUpload() && CFG.raffleWrite === true;
   }
   function allowsUpload() {
     return location.hostname === "mufriends.mushenzhen.xyz";
@@ -201,7 +231,7 @@
   }
   function photoRow(path) {
     var row = {
-      nickname: optedContact(),
+      nickname: publicCredit(),
       message: $("caption").value.trim().slice(0, 140),
       photo_url: CFG.proxy + "/storage/v1/object/public/photos/" + path,
       event: slug,
@@ -215,9 +245,16 @@
   }
   function postPhoto(headers, row) {
     var url = CFG.proxy + "/rest/v1/photos";
+    var wantRaffle = allowsRaffleWrite() && isEnteringRaffle() && raffleReady();
+    var sendHeaders = headers;
+    if (wantRaffle) {
+      sendHeaders = {};
+      for (var key in headers) sendHeaders[key] = headers[key];
+      sendHeaders.Prefer = "return=representation";
+    }
     return fetch(url, {
       method: "POST",
-      headers: headers,
+      headers: sendHeaders,
       body: JSON.stringify(row)
     }).then(function (ins) {
       if (ins.ok || !row.session_id) return ins;
@@ -230,9 +267,36 @@
       };
       return fetch(url, {
         method: "POST",
-        headers: headers,
+        headers: sendHeaders,
         body: JSON.stringify(plain)
       });
+    }).then(function (ins) {
+      if (!ins.ok || !wantRaffle) return ins;
+      return ins.json().then(function (rows) {
+        var photo = rows && rows[0];
+        if (!photo || !photo.id) return ins;
+        return fetch(CFG.proxy + "/rest/v1/raffle_entries", {
+          method: "POST",
+          headers: {
+            apikey: headers.apikey,
+            Authorization: headers.Authorization,
+            "Content-Type": "application/json",
+            Prefer: "return=minimal"
+          },
+          body: JSON.stringify({
+            photo_id: photo.id,
+            event: slug,
+            name: raffleName(),
+            email: raffleEmail(),
+            social_handle: raffleHandle(),
+            opted_in: true,
+            consent_at: new Date().toISOString()
+          })
+        }).then(function (raffleRes) {
+          if (!raffleRes.ok) console.warn("raffle entry was not saved", raffleRes.status);
+          return ins;
+        }).catch(function () { return ins; });
+      }).catch(function () { return ins; });
     });
   }
   function clearPhoto() {
@@ -243,14 +307,22 @@
     $("preview").className = "";
     $("caption").value = "";
     $("caption-wrap").hidden = true;
-    setContactOpen(false);
+    $("raffle-name").value = "";
+    $("raffle-email").value = "";
+    $("raffle-handle").value = "";
+    $("raffle-consent").checked = false;
+    updateRaffleConsentVisibility();
     setPhotoActionsVisible(false);
     $("consent").checked = false;
     $("pick-label").textContent = "添加照片 / Add a photo";
   }
   function refreshGate() {
+    updateRaffleConsentVisibility();
     $("send").disabled = !canSend();
     if (!selected) $("gate").textContent = "请先添加一张照片。 / Add a photo first.";
+    else if (isEnteringRaffle() && !raffleName()) $("gate").textContent = "参与抽奖请填写姓名。 / Please add your name to enter the raffle.";
+    else if (isEnteringRaffle() && !isValidEmail(raffleEmail())) $("gate").textContent = "参与抽奖请填写有效邮箱。 / Please add a valid email to enter the raffle.";
+    else if (isEnteringRaffle() && !$("raffle-consent").checked) $("gate").textContent = "参与抽奖请勾选抽奖同意。 / Please agree to the raffle terms to enter.";
     else $("gate").textContent = "";
   }
   var modalReturn = null;
@@ -363,8 +435,17 @@
   $("save").addEventListener("click", handleSaveClick);
   $("share").addEventListener("click", handleShareClick);
   $("consent").addEventListener("change", refreshGate);
+  $("raffle-toggle").addEventListener("click", function () {
+    setRaffleOpen(!isRaffleOpen());
+    refreshGate();
+  });
+  ["raffle-name", "raffle-email", "raffle-handle", "raffle-consent"].forEach(function (id) {
+    $(id).addEventListener("input", refreshGate);
+    $(id).addEventListener("change", refreshGate);
+  });
   function beginUpload() {
     if (!$("consent").checked || !selected || busy) return;
+    if (isEnteringRaffle() && !raffleReady()) { refreshGate(); return; }
     if (!allowsUpload()) {
       say("这是预览，照片没有传到正式墙。 / Preview only. The photo was not sent to the live wall.");
       return;

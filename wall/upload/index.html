@@ -93,7 +93,7 @@
   #preview.show { display: block; }
   label.field { display: block; margin-top: 14px; font-size: 15px; font-weight: 600; }
   label.field span { display: block; margin-top: 2px; font-size: 12px; font-weight: inherit; color: var(--ink); }
-  textarea, input[type="text"], input[type="date"], select {
+  textarea, input[type="text"], input[type="email"], input[type="date"], select {
     display: block; width: 100%;
     margin-top: 8px;
     padding: 12px;
@@ -168,6 +168,58 @@
     box-shadow: none;
     background: var(--paper);
   }
+  .card-title {
+    margin: 0 0 8px;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .card-lead {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.5;
+  }
+  .card-lead + .hint { margin-top: 8px; }
+  #raffle-consent-wrap[hidden] { display: none; }
+  #raffle-consent-wrap { margin-top: 16px; padding: 0; }
+  #raffle-card {
+    background: #000000;
+    border-color: #000000;
+    color: #FAFAED;
+  }
+  #raffle-card .card-lead,
+  #raffle-card .hint,
+  #raffle-card .field,
+  #raffle-card .field span,
+  #raffle-card #raffle-consent-wrap {
+    color: #FAFAED;
+  }
+  #raffle-card .disclose {
+    background: transparent;
+    color: #DFFF2F;
+    border: 1px solid #DFFF2F;
+  }
+  #raffle-card .disclose:focus-visible {
+    outline: 3px solid #DFFF2F;
+    outline-offset: 3px;
+  }
+  #raffle-card input[type="text"],
+  #raffle-card input[type="email"] {
+    background: #FAFAED;
+    color: #212121;
+    border-color: #FAFAED;
+  }
+  #raffle-card .consent input {
+    background: #FAFAED;
+    border-color: #FAFAED;
+  }
+  #raffle-card .consent input:checked { background: #DFFF2F; }
+  #raffle-card .consent input:checked::after { border-color: #000000; }
+  #raffle-card .consent input:focus-visible {
+    outline: 3px solid #DFFF2F;
+    outline-offset: 3px;
+  }
   .consent input {
     width: 30px; height: 30px; margin: 0; flex: none;
     appearance: none; -webkit-appearance: none;
@@ -195,7 +247,7 @@
   }
   .disclose::before { content: "▼"; }
   .disclose[aria-expanded="true"]::before { content: "▲"; }
-  #contact-panel[hidden], #photo-actions[hidden], #save-hint[hidden] { display: none; }
+  #raffle-panel[hidden], #photo-actions[hidden], #save-hint[hidden] { display: none; }
   .photo-actions { display: grid; grid-template-columns: 1fr; gap: var(--card-gap); margin-top: var(--card-gap); }
   .btn, .disclose {
     padding: 18px 40px;
@@ -217,7 +269,7 @@
     .big, button.send, .btn, .disclose { padding: 12px 24px; }
     .disclose { padding-left: 0; padding-right: 0; }
   }
-  #contact-panel { margin-top: var(--card-gap); }
+  #raffle-panel { margin-top: var(--card-gap); }
   .consent {
     display: flex; gap: 12px; align-items: center;
     margin-top: 18px; padding: 8px 0; min-height: 44px;
@@ -302,12 +354,23 @@
     </label>
   </section>
   <p class="hint" id="slug-line"></p>
-  <section class="card" aria-label="联系方式 / Contact">
-    <button type="button" class="disclose" id="contact-toggle" aria-expanded="false" aria-controls="contact-panel">联系方式 / Contact</button>
-    <div id="contact-panel" hidden>
-      <p class="hint">留下你的社交媒体账号，让我们有机会联系你或为你的照片署名！<br>Write down your social handles, so that we can contact you or credit your photo.</p>
-      <label class="field" for="contact">小红书 / 微信 / X / Instagram / 邮箱 <span>RedNote / WeChat / X / Instagram / Email</span>
-        <input id="contact" type="text" maxlength="80" autocomplete="off" placeholder="Account ID (platform)">
+  <section class="card" id="raffle-card" aria-label="抽奖 / Raffle">
+    <button type="button" class="disclose" id="raffle-toggle" aria-expanded="false" aria-controls="raffle-panel">参与抽奖（选填） / Enter the raffle (optional)</button>
+    <div id="raffle-panel" hidden>
+      <p class="card-lead">填写姓名和邮箱即可参与抽奖，有机会获得 muShenzhen 马克杯。<br>Fill in your name and email to enter the raffle for a muShenzhen mug.</p>
+      <p class="hint">每三天抽取 1 位得主（12 月 7、10、13、16 日）。得主将收到邮件通知。<br>One winner is drawn every three days (7 / 10 / 13 / 16 Dec). Winners will receive an email.</p>
+      <label class="field" for="raffle-name">姓名 <span>Name</span>
+        <input id="raffle-name" type="text" maxlength="80" autocomplete="name" placeholder="Your name">
+      </label>
+      <label class="field" for="raffle-email">邮箱 <span>Email</span>
+        <input id="raffle-email" type="email" maxlength="120" autocomplete="email" placeholder="you@example.com">
+      </label>
+      <label class="field" for="raffle-handle">社交媒体账号（选填） <span>Social handle (platform), optional</span>
+        <input id="raffle-handle" type="text" maxlength="80" autocomplete="off" placeholder="Account ID (platform)">
+      </label>
+      <label class="consent" id="raffle-consent-wrap" for="raffle-consent" hidden>
+        <input id="raffle-consent" type="checkbox">
+        <span>我同意 muShenzhen 使用我的姓名和联系方式进行抽奖，并在照片墙上公布得主姓名。邮箱不会出现在墙上。<br>I agree that muShenzhen may use my name and contact details to run the raffle, and may show the winner's name on the photo wall. My email will not be shown on the wall.</span>
       </label>
     </div>
   </section>
@@ -332,7 +395,7 @@
 </main>
 <footer>
   <span id="offline">muShenzhen 2026</span><br>
-  muShenzhen 2026 · upload v11<br>
+  muShenzhen 2026 · upload v14<br>
   视觉素材来源：mushenzhen
 </footer>
 <script src="config.js"></script>

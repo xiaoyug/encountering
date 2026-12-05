@@ -51,7 +51,7 @@
   #brand-block { padding: 7px; }
   #event-name { display: none; }
   #date-block {
-    font-family: "Chakra Petch", "PingFang SC", sans-serif;
+    font-family: "Chakra Petch", "IBM Plex Sans SC", "PingFang SC", sans-serif;
     font-size: 21px; font-weight: 600; letter-spacing: 0.02em;
     padding: 8px 12px; line-height: 1.25;
     max-width: min(40rem, calc(100vw - 280px));
@@ -76,7 +76,7 @@
     bottom: 0;
     z-index: 1;
     display: flex; flex-direction: column; justify-content: space-evenly;
-    padding: 22px 0 20px;
+    padding: 22px 0 clamp(24px, 4.5vh, 40px);
     overflow: hidden;
     box-sizing: border-box;
   }
@@ -184,6 +184,19 @@
     max-width: 100%; word-break: break-word; white-space: pre-wrap;
   }
   #popup-msg:empty { display: none; }
+  #popup.award #popup-nick {
+    font-size: 32px;
+  }
+  #popup.award #popup-msg {
+    max-width: 380px;
+    margin-left: auto;
+    margin-right: auto;
+    word-break: normal;
+    overflow-wrap: break-word;
+  }
+  #popup.award #popup-card img {
+    max-height: min(48vh, calc(78vh - 240px));
+  }
   @media (max-width: 520px) {
     #popup-card { max-width: calc(100vw - 24px); max-height: 88vh; }
     #popup-card img { max-height: 58vh; }
@@ -191,13 +204,19 @@
 
   /* ---- 右下角上传二维码 ---- */
   #qr-box {
-    position: fixed; right: 26px; bottom: 26px; z-index: 20;
+    position: fixed; right: 0; bottom: 0; z-index: 20;
     background: var(--black); border: 0; border-radius: 0;
-    padding: 12px; text-align: center; display: none;
+    padding: 8px 8px 6px; text-align: center; display: none;
     box-shadow: none;
+    width: auto;
+    max-width: 168px;
   }
-  #qr { background: var(--paper); padding: 8px; }
-  #qr-box .tip { color: var(--accent); font-size: 14px; font-weight: 500; margin-top: 8px; letter-spacing: 0; }
+  #qr { background: var(--paper); padding: 4px; display: inline-block; line-height: 0; }
+  #qr-box .tip {
+    color: var(--accent); font-size: 12px; font-weight: 500;
+    margin-top: 6px; letter-spacing: 0; line-height: 1.25;
+  }
+  #qr-box .tip + .tip { margin-top: 2px; }
 
   /* ---- 空场提示 ---- */
   #empty {
@@ -262,10 +281,10 @@
     #brand-block { padding: 6px; }
     #date-block { max-width: calc(100vw - 28px); font-size: 15px; }
     #makers-line { font-size: 11px; letter-spacing: 0.05em; }
-    #wall { top: 188px; left: 0; right: 0; bottom: 0; padding: 12px 0 10px; }
-    #qr-box { right: 8px; bottom: 8px; padding: 6px; }
-    #qr canvas, #qr img { width: 76px !important; height: 76px !important; }
-    #qr-box .tip { font-size: 12px; }
+    #wall { top: 188px; left: 0; right: 0; bottom: 0; padding: 12px 0 clamp(20px, 4.5vh, 32px); }
+    #qr-box { right: 0; bottom: 0; padding: 6px 6px 5px; width: auto; max-width: 140px; }
+    #qr canvas, #qr img { width: 72px !important; height: 72px !important; }
+    #qr-box .tip { font-size: 11px; line-height: 1.25; }
   }
 
   /* ---- 状态灯 ---- */
@@ -356,8 +375,8 @@
 
 <div id="qr-box">
   <div id="qr"></div>
-  <div class="tip mono">扫码上传</div>
-  <div class="tip mono" style="margin-top:2px;">Scan to upload ↑</div>
+  <div class="tip mono">扫码分享精彩瞬间</div>
+  <div class="tip mono">Scan to upload your muShenzhen moment</div>
 </div>
 
 <div id="index">
@@ -380,6 +399,7 @@
 
 <script src="vendor/qrcode.min.js"></script>
 <script src="config.js"></script>
+<script src="album-order.js"></script>
 <script type="module" src="schedule.mjs"></script>
 <script src="app.js" defer></script>
 </body>

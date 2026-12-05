@@ -30,7 +30,11 @@ window.WALL_CONFIG = {
   photoHeight: 0,                     // 照片高度（像素），0 = 自动按行数均分屏幕
 
   // ---- 新照片弹窗 ----
-  popupMs: 4200,                      // 新照片在大屏中央停留的毫秒数
+  popupMs: 2100,                      // 新照片在大屏中央停留的毫秒数（约减半）
+  awardPopupMs: 15000,                // 得主领奖通知停留的毫秒数（15 秒）
+  // 抽奖得主从数据库读（raffle_winners 已公布的行）。Sunny 跑完 sql/mushenzhen-2026-raffle.sql
+  // 之后才改成 true；在此之前线上完全不变。表不存在时即使为 true 也只是静默不显示。
+  raffleWinnersRead: false,
   // message 是照片说明，nickname 是客人自愿写下的联系文字。都空着就不显示。
   showNickname: true,
   showMessage: true,

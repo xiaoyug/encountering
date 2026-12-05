@@ -8,5 +8,8 @@ window.UPLOAD_CONFIG = {
   events: [
     { slug: "mushenzhen-2026", name: "muShenzhen 2026", date: "2026-11-29" }
   ],
-  version: "upload v2"
+  version: "upload v2",
+  // Flip to true only after Sunny runs sql/mushenzhen-2026-raffle.sql.
+  // Until then, the live host must not send raffle_entries columns or rows.
+  raffleWrite: false
 };
