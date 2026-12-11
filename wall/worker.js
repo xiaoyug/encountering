@@ -9,6 +9,7 @@
 import { handleNotify, createSupabaseStore } from "./raffle-notify.mjs";
 import { handleAdmin, createSupabaseAdminStore } from "./raffle-admin.mjs";
 import { SOLA_LIST, normalizeList, nextPageNumber, parseNowParam, runningAt } from "./schedule.mjs";
+import { runPhotoWallBackup } from "./backup.js";
 
 var UPSTREAM = "https://kqttuewfmvuuohvqbhel.supabase.co";
 
@@ -74,6 +75,13 @@ export default {
     }
 
     return env.ASSETS.fetch(request);
+  },
+
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(runPhotoWallBackup(env, {
+      scheduledTime: event.scheduledTime,
+      cron: event.cron
+    }));
   }
 };
 
