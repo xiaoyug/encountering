@@ -35,13 +35,13 @@ test("20:30 Asia/Shanghai is the inclusive cutoff and folder boundary", function
 });
 
 test("photo filenames use Shanghai HHmm and the first 8 id characters", function () {
-  assert.equal(buildPhotoFilename({ nickname: "Ada", created_at: "2026-12-04T11:05:33.000Z", id: "a1b2c3d4-e5f6-0000-0000-0000-000000000000" }), "Ada_1905_a1b2c3d4.jpg");
-  assert.equal(buildPhotoFilename({ nickname: "", created_at: "2026-12-04T12:29:00.000Z", id: "a1b2c3d4-e5f6-0000-0000-0000-000000000000" }), "anonymous_2029_a1b2c3d4.jpg");
-  assert.equal(buildPhotoFilename({ nickname: "   ", created_at: "2026-12-04T12:29:00.000Z", id: "a1b2c3d4-e5f6-0000-0000-0000-000000000000" }), "anonymous_2029_a1b2c3d4.jpg");
-  assert.equal(buildPhotoFilename({ nickname: "Hello 🌟", created_at: "2026-12-04T01:00:01.000Z", id: "aaaaaaaa-e5f6-0000-0000-0000-000000000000" }), "Hello_0900_aaaaaaaa.jpg");
-  assert.equal(buildPhotoFilename({ nickname: "🌟🌟", created_at: "2026-12-04T01:00:01.000Z", id: "aaaaaaaa-e5f6-0000-0000-0000-000000000000" }), "anonymous_0900_aaaaaaaa.jpg");
-  assert.equal(buildPhotoFilename({ nickname: "Alice/Bob:hi", created_at: "2026-12-03T16:00:00.000Z", id: "bbbbbbbb-e5f6-0000-0000-0000-000000000000" }), "Alice_Bob_hi_0000_bbbbbbbb.jpg");
-  assert.equal(buildPhotoFilename({ nickname: "a".repeat(50), created_at: "2026-12-04T04:00:00.000Z", id: "cccccccc-e5f6-0000-0000-0000-000000000000" }), "a".repeat(40) + "_1200_cccccccc.jpg");
+  assert.equal(buildPhotoFilename({ nickname: "Ada", created_at: "2026-12-04T11:05:33.000Z", id: "a1b2c3d4-e5f6-0000-0000-000000000000" }), "Ada_1905_a1b2c3d4.jpg");
+  assert.equal(buildPhotoFilename({ nickname: "", created_at: "2026-12-04T12:29:00.000Z", id: "a1b2c3d4-e5f6-0000-0000-000000000000" }), "anonymous_2029_a1b2c3d4.jpg");
+  assert.equal(buildPhotoFilename({ nickname: "   ", created_at: "2026-12-04T12:29:00.000Z", id: "a1b2c3d4-e5f6-0000-0000-000000000000" }), "anonymous_2029_a1b2c3d4.jpg");
+  assert.equal(buildPhotoFilename({ nickname: "Hello 🌟", created_at: "2026-12-04T01:00:01.000Z", id: "aaaaaaaa-e5f6-0000-0000-000000000000" }), "Hello_0900_aaaaaaaa.jpg");
+  assert.equal(buildPhotoFilename({ nickname: "🌟🌟", created_at: "2026-12-04T01:00:01.000Z", id: "aaaaaaaa-e5f6-0000-0000-000000000000" }), "anonymous_0900_aaaaaaaa.jpg");
+  assert.equal(buildPhotoFilename({ nickname: "Alice/Bob:hi", created_at: "2026-12-03T16:00:00.000Z", id: "bbbbbbbb-e5f6-0000-0000-000000000000" }), "Alice_Bob_hi_0000_bbbbbbbb.jpg");
+  assert.equal(buildPhotoFilename({ nickname: "a".repeat(50), created_at: "2026-12-04T04:00:00.000Z", id: "cccccccc-e5f6-0000-0000-000000000000" }), "a".repeat(40) + "_1200_cccccccc.jpg");
 });
 
 test("manifest keeps raw handles and captions and omits failed or missing photos", function () {
