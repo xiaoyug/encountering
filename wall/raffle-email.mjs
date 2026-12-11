@@ -5,12 +5,12 @@
  */
 
 export var EVENT = "mushenzhen-2026";
-export var DRAW_DATES = ["2026-12-07", "2026-12-10", "2026-12-13", "2026-12-16"];
+export var DRAW_DATES = ["2026-12-11", "2026-12-15", "2026-12-17", "2026-12-18"];
 
 // TO CONFIRM (Sunny): the real sender address once the domain is verified in Resend.
 export var DEFAULT_FROM = "muShenzhen <raffle@mushenzhen.xyz>";
 
-// TO CONFIRM (Helina): last day to collect the mug at the front desk.
+// TO CONFIRM (Helina): last day to collect the enamel mug at the front desk.
 export var COLLECT_BY = { iso: "2026-12-18", zh: "2026 年 12 月 18 日", en: "18 Dec 2026" };
 
 export var VENUE = "OCT-LOFT C2";
@@ -52,7 +52,7 @@ export function copyFor(name, roundDate) {
     who: who,
     zh: {
       title: "恭喜 " + who + "！",
-      lead: "你在 muShenzhen 2026 照片上传抽奖的 " + r.zh + " 开奖中，赢得了 muShenzhen 马克杯。",
+      lead: "你在 muShenzhen 2026 照片上传抽奖的 " + r.zh + " 开奖中，赢得了 muShenzhen 搪瓷杯。",
       howTo: "领取方式",
       steps: [
         "地点：" + VENUE + " 前台（活动时间：" + EVENT_DATES.zh + "）",
@@ -64,7 +64,7 @@ export function copyFor(name, roundDate) {
     },
     en: {
       title: "Congratulations, " + who + "!",
-      lead: "You won the muShenzhen mug in the " + r.en + " draw of the muShenzhen 2026 photo-upload raffle.",
+      lead: "You won the muShenzhen enamel mug in the " + r.en + " draw of the muShenzhen 2026 photo-upload raffle.",
       howTo: "How to collect",
       steps: [
         "Where: the front desk at " + VENUE + " (the event runs " + EVENT_DATES.en + ")",

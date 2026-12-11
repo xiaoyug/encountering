@@ -107,10 +107,10 @@
     if (!next) return;
     slug = next.slug;
     if (!$("date").dataset.touched) $("date").value = next.date;
-    $("slug-line").textContent = "照片只进入这一场 / Photos stay on: " + slug;
+    $("slug-line").textContent = "照片将在整场活动期间保留在照片墙上 / Photos stay on the wall throughout the event";
   });
   loadRunning();
-  $("slug-line").textContent = "照片只进入这一场 / Photos stay on: " + slug;
+  $("slug-line").textContent = "照片将在整场活动期间保留在照片墙上 / Photos stay on the wall throughout the event";
   if (params.get("e") === "mufriends-2026-11-06") {
     say("这是 11 月 6 日的旧活动，照片会进入 muShenzhen 2026。 / That link is the 6 Nov event. Photos go to muShenzhen 2026.");
   } else if (requested && !eventBySlug(requested)) {

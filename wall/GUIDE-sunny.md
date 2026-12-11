@@ -104,7 +104,7 @@ cd wall && npx wrangler deploy
 
 ## 抽奖 · Raffle
 
-额外的随机抽奖，不改现有优质投稿奖励流程。奖品是 muShenzhen 马克杯，开奖日为 2026 年 12 月 7、10、13、16 日（Asia/Shanghai）。
+额外的随机抽奖，不改现有优质投稿奖励流程。奖品是 muShenzhen 搪瓷杯，共 4 轮，开奖日为 2026 年 12 月 11、15、17、18 日（Asia/Shanghai）。
 
 准备上线抽奖时，在 SQL Editor 执行 `sql/mushenzhen-2026-raffle.sql`。邮箱只存在 `raffle_entries`，匿名密钥不能读这张表。公开墙不要查询邮箱。得主表 `raffle_winners` 只保存姓名、轮次和 `published_at`，匿名只能读取已公布的行。
 

@@ -47,6 +47,7 @@
     pointer-events: none;
   }
   #title-block { display: flex; flex-direction: column; align-items: flex-start; gap: 9px; }
+  #title-block { --logo-w: 68px; --logo-pad: 7px; --hdr-block-h: calc(var(--logo-w) * 150 / 400 + 2 * var(--logo-pad)); }
   .kv-block { background: var(--black); color: var(--accent); border-radius: 0; }
   #brand-block { padding: 7px; }
   #event-name { display: none; }
@@ -58,6 +59,15 @@
     white-space: pre-line;
     overflow: hidden;
   }
+  /* Logo tile and date block: one shared height (the logo tile's own height), at every size. */
+  #brand-block, #date-block {
+    box-sizing: border-box; height: var(--hdr-block-h, 40px); padding-top: 0; padding-bottom: 0;
+    display: flex; align-items: center;
+  }
+  #brand-block { padding: var(--logo-pad); }
+  #date-block { white-space: nowrap; }
+  #date-block .ln { display: inline; }
+  #date-block .ln + .ln::before { content: attr(data-sep); white-space: pre; }
   #logo { width: 68px; min-width: 68px; height: auto; display: block; }
   #makers-line {
     margin: 0;
@@ -184,33 +194,79 @@
     max-width: 100%; word-break: break-word; white-space: pre-wrap;
   }
   #popup-msg:empty { display: none; }
+  /* Winner only: wider card, about 1.6x (≈36% of a 16:9 screen), never wider than the screen. */
+  #popup.award #popup-card { max-height: 88vh; width: min(700px, calc(100vw - 24px)); max-width: min(700px, calc(100vw - 24px)); }
+  /* Winner only: the name sits tight, with no padding around it; the wrapper adds no line gap. */
   #popup.award #popup-nick {
-    font-size: 32px;
+    font-size: 26px;
+    background: #FFFFFF; color: #212121;
+    padding: 0 14px;
+    line-height: 1.1;
+    margin-top: 10px;
   }
+  #popup.award #popup-nick-wrap { line-height: 0; }
+  /* Winner only: a congratulations banner above the photo, and a line-style mug beside the
+     collect line. The banner is black with lime type; the mug sits on a black tile in lime
+     (the brand icon is lime on dark, never lime on white). Hidden for ordinary new-photo popups. */
+  #award-head { display: none; }
+  #popup.award #award-head {
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    margin: 0 0 14px; padding: 10px 56px 11px;
+    background: #000000; color: #DFFF2F; line-height: 1.15;
+  }
+  #award-head .zh { font-size: 32px; font-weight: 700; letter-spacing: 0.04em; }
+  #award-head .en {
+    font-family: "Chakra Petch", "IBM Plex Sans SC", sans-serif;
+    font-size: 21px; font-weight: 600; letter-spacing: 0.06em;
+  }
+  #popup-photo { display: contents; }
+  .mug { display: none; }
+  /* Winner only: the mug tile is a sticker on the bottom-left corner of the photo frame.
+     The popup photo frame is not tilted, so the tile leans a little to the left (-3deg),
+     like the tilted cards on the wall. Lime mug on a black tile: never lime on white. */
+  /* block (not inline-block) so no baseline gap appears under the photo */
+  #popup.award #popup-photo { display: block; width: fit-content; margin: 0 auto; position: relative; max-width: 100%; line-height: 0; }
+  #popup.award .mug {
+    display: flex; align-items: center; justify-content: center;
+    position: absolute; left: 0; bottom: 0;
+    width: 126px; height: 126px; background: #000000;
+    transform: translate(-16px, 0) rotate(-3deg);
+  }
+  #popup.award .mug svg { width: 92px; height: 92px; display: block; }
+  #popup.award #popup-msgrow { margin-top: 3px; }
   #popup.award #popup-msg {
-    max-width: 380px;
-    margin-left: auto;
-    margin-right: auto;
+    font-size: 18px;
+    max-width: 380px; margin-left: auto; margin-right: auto; margin-top: 0; text-align: center;
     word-break: normal;
     overflow-wrap: break-word;
   }
   #popup.award #popup-card img {
-    max-height: min(48vh, calc(78vh - 240px));
+    max-height: min(46vh, calc(88vh - 360px));
+    max-width: 600px;   /* the photo keeps its old size; only the card gets wider */
   }
   @media (max-width: 520px) {
     #popup-card { max-width: calc(100vw - 24px); max-height: 88vh; }
     #popup-card img { max-height: 58vh; }
+    #popup.award #popup-card img { max-height: 34vh; }
+    #popup.award #award-head { padding: 8px 50px 9px; margin-bottom: 10px; }
+    #award-head .zh { font-size: 26px; }
+    #award-head .en { font-size: 17px; }
+    #popup.award #popup-nick { font-size: 20px; margin-top: 8px; padding: 0 12px; }
+    #popup.award #popup-msgrow { margin-top: 2px; }
+    #popup.award .mug { width: 88px; height: 88px; transform: translate(-10px, 0) rotate(-3deg); }
+    #popup.award .mug svg { width: 64px; height: 64px; display: block; }
+    #popup.award #popup-msg { font-size: 14px; margin-top: 0; }
   }
 
   /* ---- 右下角上传二维码 ---- */
   #qr-box {
     position: fixed; right: 0; bottom: 0; z-index: 20;
     background: var(--black); border: 0; border-radius: 0;
-    padding: 8px 8px 6px; text-align: center; display: none;
+    padding: 0; display: none;
     box-shadow: none;
     width: auto;
-    max-width: 168px;
   }
+  #qr-part { max-width: 168px; box-sizing: border-box; }
   #qr { background: var(--paper); padding: 4px; display: inline-block; line-height: 0; }
   #qr-box .tip {
     color: var(--accent); font-size: 12px; font-weight: 500;
@@ -245,6 +301,72 @@
     color: var(--ink);
   }
 
+  /* ---- 右下角：本轮得主 / This round's winner, directly left of the upload QR ----
+     Both live in #qr-box (a flex row, bottom-right), so the winner part and the QR part are always
+     exactly the same height and bottom-aligned with no gap. A 2px lime line separates them.
+     The winner part is display:none until a winner is published, so the QR card is unchanged then.
+     Never interrupts. Fades out while the winner popup is open (space kept, so the QR does not jump).
+     pointer-events none so it never takes a click meant for the wall or M mode. */
+  #qr-box { align-items: stretch; }
+  #qr-part { text-align: center; padding: 8px 8px 6px; }
+  #winner-card {
+    display: none;
+    position: relative;
+    width: 168px; max-width: 168px; padding: 12px 8px 8px;
+    box-sizing: border-box; border-radius: 0;
+    color: var(--accent);
+    border-right: 2px solid var(--accent);
+    pointer-events: none;
+    flex-direction: column; justify-content: space-between; align-items: center; text-align: center;
+    opacity: 0;
+    transition: opacity .8s ease;
+  }
+  #winner-card.show { display: flex; opacity: 1; }
+  body.award-open #winner-card.show { opacity: 0; transition: opacity .3s ease; }
+  /* Mug stacked above the title, so mug, title, thumbnail, name and date share one centre line. */
+  #winner-card .wc-head { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; max-width: 100%; }
+  #winner-card .wc-mug { flex: 0 0 auto; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; }
+  #winner-card .wc-mug svg { width: 28px; height: 28px; display: block; }
+  #winner-card .wc-title { font-size: 12px; font-weight: 600; line-height: 1.2; }
+  #winner-card .wc-title .en { display: block; font-family: "Chakra Petch", "IBM Plex Sans SC", sans-serif; font-size: 10px; letter-spacing: 0.02em; }
+  #winner-card .wc-latest { display: flex; align-items: center; justify-content: center; gap: 7px; margin-top: 7px; max-width: 100%; }
+  #winner-card .wc-thumb { flex: 0 0 auto; align-self: center; width: 40px; height: 40px; object-fit: cover; background: #eee; border: 1px solid var(--accent); display: block; margin-bottom: 5px; }
+  #winner-card .wc-thumb[hidden] { display: none; }
+  /* 2-3 published winners: tighter spacing (and a slightly smaller thumbnail) so the content still
+     starts at the QR image's top edge and ends at the bottom of the QR caption, without growing the panel. */
+  #winner-card.multi .wc-head { gap: 2px; }
+  #winner-card.multi .wc-mug { width: 24px; height: 24px; }
+  #winner-card.multi .wc-mug svg { width: 22px; height: 22px; }
+  #winner-card.multi .wc-thumb { width: 32px; height: 32px; margin-top: 4px; margin-bottom: 3px; }
+  #winner-card.multi .wc-latest { margin-top: 0; }
+  #winner-card.multi .wc-earlier { margin-top: 4px; padding-top: 3px; line-height: 1.25; }
+  #winner-card .wc-who { min-width: 0; max-width: 100%; text-align: center; }
+  #winner-card .wc-name { font-size: 15px; font-weight: 700; line-height: 1.15; color: var(--accent); overflow: hidden; overflow-wrap: break-word;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  #winner-card .wc-title .wc-zhline { display: flex; align-items: baseline; justify-content: center; gap: 5px; white-space: nowrap; }
+  #winner-card .wc-round { font-family: "Chakra Petch", "IBM Plex Sans SC", sans-serif; font-size: inherit; font-weight: 600; }
+  #winner-card .wc-round:empty { display: none; }
+  #winner-card .wc-earlier { max-width: 100%; text-align: center; margin-top: 6px; padding-top: 5px; border-top: 1px solid rgba(223,255,47,.35); font-size: 11px; line-height: 1.35; }
+  #winner-card .wc-earlier:empty { display: none; }
+  #winner-card .wc-earlier div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @media (max-width: 520px) {
+    /* Phone: narrower winner part so the combined panel stays clear of the left side. */
+    #winner-card { width: 132px; max-width: 132px; padding: 10px 6px 6px; }
+    #winner-card .wc-head { gap: 4px; }
+    #winner-card .wc-mug { width: 22px; height: 22px; }
+    #winner-card .wc-mug svg { width: 20px; height: 20px; }
+    #winner-card .wc-title { font-size: 11px; }
+    #winner-card .wc-title .en { font-size: 8.5px; }
+    #winner-card .wc-latest { gap: 5px; margin-top: 5px; }
+    #winner-card .wc-thumb { width: 28px; height: 28px; margin-bottom: 3px; }
+    #winner-card .wc-name { font-size: 12px; }
+    #winner-card .wc-earlier { margin-top: 4px; padding-top: 3px; font-size: 10px; line-height: 1.25; }
+    #winner-card.multi .wc-mug { width: 18px; height: 18px; }
+    #winner-card.multi .wc-mug svg { width: 17px; height: 17px; }
+    #winner-card.multi .wc-thumb { width: 22px; height: 22px; margin-top: 2px; margin-bottom: 2px; }
+    #winner-card.multi .wc-earlier { margin-top: 2px; padding-top: 2px; }
+  }
+
   /* ---- 装饰：漂浮的星号 ---- */
   .spark {
     position: fixed; z-index: 4; pointer-events: none;
@@ -259,6 +381,20 @@
     display: none;
   }
   body.managing #mgr-bar { display: block; }
+
+  /* ---- Wide screens (16:9 TVs): one-row header, so the two photo rows get ~15% more height ----
+     Logo, date block and brand line sit side by side; each line of the date block joins
+     the next with its own separator. Narrow, square and portrait screens keep the stacked header. */
+  @media (min-aspect-ratio: 3/2) and (min-width: 1000px) {
+    #header { padding-top: 20px; }
+    #title-block { flex-direction: row; align-items: center; gap: 18px; max-width: calc(100vw - 72px); }
+    #date-block {
+      max-width: min(46rem, calc(100vw - 560px));
+      white-space: nowrap; text-overflow: ellipsis;
+    }
+    #makers-line { min-width: 0; max-width: 30rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    #wall { top: 66px; padding-top: 8px; padding-bottom: clamp(22px, 2.8vh, 34px); }
+  }
 
   @font-face {
     font-family: "IBM Plex Sans SC";
@@ -278,11 +414,12 @@
   @media (max-width: 520px) {
     #header { padding: 12px 12px 0; }
     #logo { width: 96px; min-width: 96px; }
-    #brand-block { padding: 6px; }
+    #title-block { --logo-w: 96px; --logo-pad: 6px; }
     #date-block { max-width: calc(100vw - 28px); font-size: 15px; }
     #makers-line { font-size: 11px; letter-spacing: 0.05em; }
     #wall { top: 188px; left: 0; right: 0; bottom: 0; padding: 12px 0 clamp(20px, 4.5vh, 32px); }
-    #qr-box { right: 0; bottom: 0; padding: 6px 6px 5px; width: auto; max-width: 140px; }
+    #qr-box { right: 0; bottom: 0; }
+    #qr-part { padding: 6px 6px 5px; max-width: 140px; }
     #qr canvas, #qr img { width: 72px !important; height: 72px !important; }
     #qr-box .tip { font-size: 11px; line-height: 1.25; }
   }
@@ -367,16 +504,38 @@
 <div id="popup">
   <div id="popup-card">
     <button type="button" id="popup-close" aria-label="关闭 / Close">✕</button>
-    <img id="popup-img" alt="">
-    <div><span id="popup-nick" class="mono"></span></div>
-    <div id="popup-msg"></div>
+    <div id="award-head"><span class="zh">恭喜中奖！</span><span class="en">Congratulations!</span></div>
+    <div id="popup-photo">
+      <img id="popup-img" alt="">
+      <span class="mug" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none" stroke="#DFFF2F" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="29" cy="15" rx="18" ry="5"/><path d="M11 15l4.2 38.2c.3 2.7 2.6 4.8 5.3 4.8h17c2.7 0 5-2.1 5.3-4.8L47 15"/><path d="M45.5 24H50c6.1 0 9 3.4 9 8s-2.9 8-9 8h-4.6"/></svg></span>
+    </div>
+    <div id="popup-nick-wrap"><span id="popup-nick" class="mono"></span></div>
+    <div id="popup-msgrow">
+      <div id="popup-msg"></div>
+    </div>
   </div>
 </div>
 
 <div id="qr-box">
-  <div id="qr"></div>
-  <div class="tip mono">扫码分享精彩瞬间</div>
-  <div class="tip mono">Scan to upload your muShenzhen moment</div>
+<div id="winner-card" aria-live="polite">
+  <div class="wc-head">
+    <span class="wc-mug" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none" stroke="#DFFF2F" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="29" cy="15" rx="18" ry="5"/><path d="M11 15l4.2 38.2c.3 2.7 2.6 4.8 5.3 4.8h17c2.7 0 5-2.1 5.3-4.8L47 15"/><path d="M45.5 24H50c6.1 0 9 3.4 9 8s-2.9 8-9 8h-4.6"/></svg></span>
+    <div class="wc-title"><span class="wc-zhline"><span class="wc-round"></span><span class="wc-zh">本轮得主</span></span><span class="en">This round's winner</span></div>
+  </div>
+  <img class="wc-thumb" alt="" hidden>
+  <div class="wc-latest">
+    <div class="wc-who">
+      <div class="wc-name"></div>
+    </div>
+  </div>
+  <div class="wc-earlier"></div>
+</div>
+
+  <div id="qr-part">
+    <div id="qr"></div>
+    <div class="tip mono">扫码分享精彩瞬间</div>
+    <div class="tip mono">Scan to upload your muShenzhen moment</div>
+  </div>
 </div>
 
 <div id="index">
@@ -390,7 +549,6 @@
   <div class="ee-title">活动信息 · Event info</div>
   <label>名称 <input id="ee-name" maxlength="60"></label>
   <label>日期 <input id="ee-date" type="date"></label>
-  <label>标语 <input id="ee-slogan" maxlength="80"></label>
   <button id="ee-save" type="button">保存 · Save</button>
 </div>
 

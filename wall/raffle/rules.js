@@ -4,7 +4,7 @@
  */
 (function (root) {
   var EVENT = "mushenzhen-2026";
-  var DRAW_DATES = ["2026-12-07", "2026-12-10", "2026-12-13", "2026-12-16"];
+  var DRAW_DATES = ["2026-12-11", "2026-12-15", "2026-12-17", "2026-12-18"];
   var EVENT_START = "2026-11-29";
 
   function isValidEmail(value) {
