@@ -2,12 +2,25 @@ name = "mufriends-wall"
 compatibility_date = "2026-11-05"
 main = "worker.js"
 
+# 绑定 mushenzhen.xyz 子域名（wrangler 会自动配好 DNS）
+routes = [
+  { pattern = "mufriends.mushenzhen.xyz", custom_domain = true }
+]
+
+[triggers]
+# 20:30 Asia/Shanghai = 12:30 UTC
+crons = ["30 12 * * *"]
+
 # 静态资产（大屏页面）+ Worker 脚本（/proxy/ 反向代理 Supabase）
 [assets]
 directory = "."
 binding = "ASSETS"
 
-# 绑定 mushenzhen.xyz 子域名（wrangler 会自动配好 DNS）
-routes = [
-  { pattern = "mufriends.mushenzhen.xyz", custom_domain = true }
-]
+[vars]
+DRIVE_FOLDER_ID = "1iQJPba-2xwQJsG7YuK7gr5ucTgM0l-wE"
+BACKUP_EVENT = "mushenzhen-2026"
+BACKUP_TIMEZONE = "Asia/Shanghai"
+BACKUP_ENABLED = "true"
+BACKUP_DRY_RUN = "false"
+BACKUP_MODE = "incremental"
+RAFFLE_FROM = "muShenzhen <sunny@the-mu.xyz>"
