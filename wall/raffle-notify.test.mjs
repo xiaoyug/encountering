@@ -102,14 +102,19 @@ test("send: calls Resend once with the key, then a second request does not send 
   });
 });
 
-test("send failure releases the claim so staff can retry, and the Resend body is not echoed", async function () {
+test("send failure releases the claim and returns only redacted Resend diagnostics", async function () {
   var store = fakeStore();
   var env = { RAFFLE_ADMIN_TOKEN: TOKEN, RESEND_API_KEY: "re_test_key" };
-  await withFetch(async function () { return new Response("bad address maya@example.com", { status: 422 }); }, async function () {
+  var failure = JSON.stringify({ name: "validation_error", message: "Bad address maya@example.com; check the from domain" });
+  await withFetch(async function () { return new Response(failure, { status: 422, headers: { "content-type": "application/json" } }); }, async function () {
     var res = await handleNotify(req(good), env, store);
     var text = await res.text();
+    var body = JSON.parse(text);
     assert.equal(res.status, 502);
     assert.equal(text.indexOf("maya@example.com"), -1);
+    assert.equal(body.resendStatus, 422);
+    assert.equal(body.resendCode, "validation_error");
+    assert.equal(body.resendReason, "Bad address [redacted-email]; check the from domain");
     assert.equal(store.state.notifiedAt, null);
     assert.equal(store.state.releases, 1);
   });

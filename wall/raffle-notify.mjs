@@ -130,8 +130,18 @@ export async function handleNotify(request, env, store) {
   }
   if (!res.ok) {
     await store.release(winner.id).catch(function () {});
-    // Status only. The Resend error body is not echoed (it can repeat the address).
-    return json(502, { ok: false, error: "resend_rejected", resendStatus: res.status });
+    // Keep staff diagnostics useful without echoing recipient addresses.
+    var problem = {};
+    try { problem = await res.json(); } catch (err) { problem = {}; }
+    var reason = typeof problem.message === "string" ? problem.message : "";
+    reason = reason.replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[redacted-email]").slice(0, 300);
+    return json(502, {
+      ok: false,
+      error: "resend_rejected",
+      resendStatus: res.status,
+      resendCode: typeof problem.name === "string" ? problem.name : "",
+      resendReason: reason
+    });
   }
   var sent = {};
   try { sent = await res.json(); } catch (err) { sent = {}; }
