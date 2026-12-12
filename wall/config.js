@@ -34,7 +34,7 @@ window.WALL_CONFIG = {
   awardPopupMs: 15000,                // 得主领奖通知停留的毫秒数（15 秒）
   // 抽奖得主从数据库读（raffle_winners 已公布的行）。Sunny 跑完 sql/mushenzhen-2026-raffle.sql
   // 之后才改成 true；在此之前线上完全不变。表不存在时即使为 true 也只是静默不显示。
-  raffleWinnersRead: false,
+  raffleWinnersRead: true,
   // message 是照片说明，nickname 是客人自愿写下的联系文字。都空着就不显示。
   showNickname: true,
   showMessage: true,
